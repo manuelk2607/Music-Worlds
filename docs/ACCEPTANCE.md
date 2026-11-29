@@ -1,6 +1,6 @@
-# Abnahme und Abschluss
+# Historische Erstabnahme
 
-Stand 04.11.2026. Die Plattform ist für die angefragte kleine Nutzergruppe produktiv; neue Spiele werden erst nach gesonderter Definition ergänzt.
+Stand 04.11.2026. Diese Matrix dokumentiert die damalige Erstveröffentlichung. Der aktuelle Stand der Spiele und der Worlds-Anmeldung steht in [PROGRESS.md](../PROGRESS.md).
 
 | Zielbereich | Ergebnis und Nachweis |
 | --- | --- |

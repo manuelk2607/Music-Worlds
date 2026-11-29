@@ -18,7 +18,7 @@ Profile und Bestenlisten bleiben erhalten.
   blenden Links für Meldende aus und informieren die Spielleitung.
   Abschluss, Abbruch und Ablauf entfernen die Links. Ergebnisse enthalten
   Songnummern, Stimmzahlen und Punkte. Details in `docs/RIGHTS.md`.
-- Lokal bestanden: 31 Unit-Tests, 102 Assertions auf isoliertem PostgreSQL,
+- Lokal und in CI bestanden: 32 Unit-Tests, 102 Assertions auf isoliertem PostgreSQL,
   Typprüfung, Lint und Worker-Build. Chromium mit zwei unabhängigen Sitzungen
   (DE Desktop, EN Touch bei 320 px) spielte ein vollständiges Turnier
   einschließlich Reload, verdeckter Stimmen, externer Links, Linkbereinigung
@@ -26,9 +26,18 @@ Profile und Bestenlisten bleiben erhalten.
   Zwei Solo-Durchläufe bestanden zusätzlich, einer davon mit einem über
   signierte OIDC-Testnachweise angemeldeten Worlds-Profil. Die bisherige
   Gastübernahme und die vorhandenen Gastpunkte bestanden ihre Regressionstests.
-- Produktion: Freigabe und Verifikation folgen über den bestehenden Workflow.
-  Nächstes Paket nach Prüfung der Veröffentlichung: Blind Ranking mit
-  dauerhaft gesperrten Rangentscheidungen und verdeckter Songfolge.
+- Produktion: Anwendung `c1f8438`, kombinierter Release `744ecdc`, Worker
+  `9ed3a364-f3e5-4765-ab5b-67232725c9ed`. [Release-Prüfung](https://github.com/manuelk2607/Music-Worlds/actions/runs/46309456594)
+  und erneuter produktiver Smoke bestanden. Live bestätigt sind beide
+  Sprachvarianten, aktiver Worlds-Login, der Rückweg bei unterbrochener
+  Anmeldung und der Katalog. Der erste Upload `c1f8438` war kurz aktiv,
+  bevor der kombinierte Release die bereits zuvor veröffentlichte
+  Anmeldehilfe `71bf289` wieder mit ausgeliefert hat. Vollständige Spiele
+  liefen gegen die isolierte QA-Datenbank.
+- Nächstes Paket: Blind Ranking. Im Serverzustand zuerst die verdeckte
+  Songfolge und gesperrte, pro Spieler eindeutige Rangpositionen abbilden.
+  Danach Solo- und Mehrspieler-Einstieg, Wiederverbindung und den Vergleich
+  der persönlichen Ranglisten prüfen.
 
 ## Wiederanlauf nach unterbrochener Worlds-Anmeldung
 
