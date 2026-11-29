@@ -454,7 +454,7 @@ export default {
       else if(e instanceof AppError&&signIn&&['error.worldsUnavailable','error.sessionExpired'].includes(e.key)&&req.headers.get('Accept')?.includes('text/html')){
        r=worldsSignInError(requestLocale,e);
       }
-      else if(e instanceof AppError)r=json({error:t(requestLocale,e.key,e.values),code:e.key},e.status);
+      else if(e instanceof AppError)r=json({error:t(requestLocale,e.key,e.values),...(e.key==='error.roomChanged'?{code:e.key}:{})},e.status);
       else if((e as {code?:string})?.code==='23505')r=json({error:t(requestLocale,'error.duplicate')},409);
       else{console.error('Music-Worlds request failed',e instanceof Error?e.name:'unknown');r=json({error:t(requestLocale,'error.request')},500);}
     }

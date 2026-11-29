@@ -45,6 +45,10 @@ if(process.env.EXPECT_WORLDS_AUTH==='true'){
   assert.equal(target.searchParams.get('code_challenge_method'),'S256');
   const binding=start.cookies.find(cookie=>cookie.startsWith('__Host-worlds-transaction='));
   assert.match(binding??'',/HttpOnly; Secure; SameSite=Lax/i);
+  const interrupted=await fetch(origin+'/auth/callback',{headers:{Accept:'text/html','Accept-Language':'en'}});
+  assert.equal(interrupted.status,400);
+  assert.equal(interrupted.headers.get('referrer-policy'),'no-referrer');
+  assert.match(await interrupted.text(),/href="\/en#profil"/);
 }
 const catalog=await (await fetch(origin+'/api/catalog')).json() as any;assert.ok(catalog.available>=8);assert.ok(catalog.songs.length>=8);
 const privateRoute=await fetch(origin+'/api/me');assert.equal(privateRoute.status,401);assert.match(privateRoute.headers.get('cache-control')||'',/no-store/);
