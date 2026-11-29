@@ -106,6 +106,32 @@ try{
  assert.equal((await db`SELECT count(*)::int AS n FROM profiles WHERE name=${profileName}`)[0]?.n,1);
  const me=await (await call('/api/me',{cookie:both})).json() as {id:string;language:string;source:string};
  assert.notEqual(me.id,guestId);assert.equal(me.language,'en');assert.equal(me.source,'worlds');
+ rateKeys.push('rooms:'+me.id);
+ const opened=await call('/api/rooms',{method:'POST',cookie:centralCookie,json:{mode:'song-battle'}});
+ assert.equal(opened.status,201);
+ let battle=await opened.json() as import('../src/battle-ui').BattleRoom;
+ const battleCode=battle.code;
+ const play=async(action:string,extra:Record<string,unknown>={})=>{
+  const response=await call('/api/rooms/'+battleCode+'/action',{method:'POST',cookie:centralCookie,
+   json:{version:battle.version,match:battle.match,round:battle.roundIndex,action,...extra}});
+  assert.equal(response.status,200);
+  battle=await response.json() as typeof battle;
+ };
+ try{
+  assert.equal(battle.host,me.id);
+  assert.equal((await call('/api/rooms/'+battleCode,{cookie:guestCookie})).status,403);
+  await play('start');
+  await play('submit',{video:'https://youtu.be/11111111111',official:true});
+  await play('submit',{video:'https://youtu.be/22222222222',official:true});
+  await play('answer',{answer:'1'});
+  assert.equal(battle.phase,'finished');
+  assert.deepEqual(battle.battle.choices,[]);
+  assert.deepEqual(await db`SELECT score,mode FROM results WHERE match_id=${battle.match} AND profile_id=${me.id}`,
+   [{score:1,mode:'song-battle'}]);
+  console.log('PASS: a Worlds-authenticated profile can complete Song Battle and retain its points.');
+ }finally{
+  await db`DELETE FROM rooms WHERE code=${battleCode}`;
+ }
  const receiptQuery=(text:string,params:unknown[])=>db.query(text,params);
  assert.equal(await stageReviewedGuestReceipt(receiptQuery,issuer,{subject,profileId:me.id}),false);
  assert.equal((await db`SELECT count(*)::int AS n FROM worlds_migration_audit WHERE issuer=${issuer} AND subject=${subject}`)[0]?.n,0);

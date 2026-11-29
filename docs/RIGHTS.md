@@ -27,3 +27,36 @@ Vier englische Fragen übernommen, jeweils ausschließlich historische Originalw
 - The Star / Twinkle, Twinkle, Little Star: [Morgan-Katalog 85839](https://www.themorgan.org/music-manuscripts-and-printed-music/85839) belegt Erstdruck 1806 und Jane Taylor 1783–1824; Ann Taylor 1782–1866. [Historischer Wortlaut](https://en.wikisource.org/wiki/Rhymes_for_the_Nursery/The_Star) verglichen. Gewöhnliche Werkfristen längst abgelaufen; keine moderne Übersetzung/Vertonung übernommen.
 
 Vier französische Fragen privat erhalten: [Frère Jacques](https://fr.wikisource.org/wiki/Fr%C3%A8re_Jacques_(texte)), [Au clair de la lune](https://fr.wikisource.org/wiki/Chansons_populaires_enfantines/Au_clair_de_la_lune). Commons kennzeichnet die zugrunde liegenden Scans als gemeinfrei, nennt aber kein Erscheinungsdatum. Die Kennzeichnung wird nicht als alleiniger Nachweis behandelt; `rights_unverified`, keine öffentliche Auslieferung. Für Freigabe datierte historische Edition und belastbare Schutzfristbegründung dokumentieren.
+# Song Battle – externe Wiedergabe und Aufbewahrung
+
+Die Spielrunde nimmt HTTPS-Videolinks von YouTube an und reduziert sie auf die
+kanonische Video-ID. Spieler bestätigen den Upload durch Künstler, Label oder
+Rechteinhaber. Diese Bestätigung und die Formatprüfung können Urheberschaft,
+Rechte oder Verfügbarkeit eines konkreten Videos nicht unabhängig verifizieren.
+Die Runde öffnet die reguläre Videoseite in einem eigenen Tab. Music-Worlds ruft
+das Video nicht serverseitig ab und spielt es nicht ein. Keine Preisgelder,
+Engagement-Vorgaben, YouTube-API oder kostenpflichtigen Musikrechte.
+
+Spieler können einen Link in der Runde ausblenden und an die Spielleitung melden.
+Diese kann den Raumlauf abbrechen und damit alle Links aus dem Spiel entfernen.
+YouTube stellt zusätzlich einen eigenen Meldeweg bereit. Sobald bekannt ist,
+dass ein konkreter Link auf einen unerlaubten Upload führt, gehört er aus dem
+Spiel entfernt. Die Einzelfallprüfung richtet sich nach dem Link und dem
+Kenntnisstand. Zeitliche Begrenzung ersetzt keine Erlaubnis.
+
+Video-IDs und Meldungen liegen vorübergehend im synchronisierten Raumzustand.
+Abschluss und Abbruch entfernen sie transaktional. Nach spätestens 45 Minuten
+werden sie bei Zugriff nicht mehr ausgeliefert. Der bestehende tägliche
+Bereinigungslauf entfernt sie auch bei verwaisten Läufen. Die Datenbank kann
+vorherige Zustände innerhalb ihres Wiederherstellungsfensters vorhalten.
+Dauerhafte Ergebnisse und Bestenlisten enthalten Punkte, Rundenanzahl,
+Siegstatus und Spielmodus. Die Ergebnisanzeige im Raum verwendet Songnummern
+und Stimmzahlen. Anwendungscode protokolliert keine eingereichten Links.
+
+Quellen, geprüft am 29.11.2026:
+[YouTube-Nutzungsbedingungen](https://www.youtube.com/t/terms),
+[YouTube-Meldeweg](https://support.google.com/youtube/answer/2802027?hl=en-gb),
+[EuGH, GS Media, C-160/15](https://infocuria.curia.europa.eu/tabs/redirect/juris/liste.jsf?language=en&num=C-160%2F15).
+
+Die vorangehenden Abschnitte dokumentieren die Rechte- und Medienprüfung des
+historischen Titelquiz-Bestands.

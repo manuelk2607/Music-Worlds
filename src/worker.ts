@@ -1,7 +1,8 @@
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 import { z } from 'zod';
-import { AppError, contributionSchema, profileSchema, canPublish, normalized, type Contribution, type Review, type Task } from './domain';
-import { act, createRoom, join, tick, view, type Room, type Action } from './core/game';
+import { AppError, metadataSchema, profileSchema, canPublish, normalized, type Contribution, type Metadata, type Review } from './domain';
+import { act, createRoom, join, tick, view, type Room } from './core/game';
+import { actBattle, battleView, enableBattle, tickBattle } from './core/song-battle';
 import { publicPages,seoHTML,indexablePage } from './seo';
 import { validateUpload,type PrivateStorage,type MediaPurpose } from './media';
 import {isMessageKey,localeFrom,t,type Locale} from './i18n';
@@ -114,10 +115,10 @@ async function isAdmin(req:Request,env:Env){
   const candidate=req.headers.get('Authorization')?.replace(/^Bearer /,'')||'';
   must(env.ADMIN_TOKEN?.length>=32&&candidate.length>=32&&(await hash(candidate))===(await hash(env.ADMIN_TOKEN)),'error.admin',403);
 }
-async function tasks(db:DB,ids?:string[]):Promise<Task[]>{
+async function published(db:DB,ids?:string[]){
   const rows=ids?await db`SELECT id,body,review,revision FROM contributions WHERE status='approved' AND id=ANY(${ids}::uuid[]) ORDER BY id LIMIT 1000`:
     await db`SELECT id,body,review,revision FROM contributions WHERE status='approved' ORDER BY id LIMIT 1000`;
-  return rows.filter(r=>canPublish(r.body as Contribution,r.review as Review)).map(r=>({id:r.id,contribution:r.body as Contribution,revision:r.revision}));
+  return rows.filter(r=>canPublish(r.body as Contribution|Metadata,r.review as Review));
 }
 async function loadRoom(db:DB,code:string){
   must(/^[A-Z2-9]{8}$/.test(code),'error.invalidRoom',400);
@@ -126,11 +127,13 @@ async function loadRoom(db:DB,code:string){
 }
 async function saveRoom(db:DB,r:Room,old:number){
   r.version=old+1;
-  const q=[db`UPDATE rooms SET state=${JSON.stringify(r)}::jsonb,version=${r.version} WHERE code=${r.code} AND version=${old} RETURNING code`];
+  const state=JSON.stringify(r);
+  const q=[db`UPDATE rooms SET state=${state}::jsonb,version=${r.version} WHERE code=${r.code} AND version=${old} AND expires_at>now() RETURNING code`];
   // A result can only be recorded in the transaction that wins the room CAS.
-  if(r.phase==='finished')for(const p of r.players)q.push(db`INSERT INTO results(match_id,profile_id,score,rounds,won)
-    SELECT ${r.match},${p.id},${p.score},${r.deck.length},${p.score===Math.max(...r.players.map(x=>x.score))}
-    WHERE EXISTS(SELECT 1 FROM rooms WHERE code=${r.code} AND version=${r.version} AND state=${JSON.stringify(r)}::jsonb)
+  const top=Math.max(...r.players.map(p=>p.score));
+  if(r.phase==='finished')for(const p of r.players)q.push(db`INSERT INTO results(match_id,profile_id,score,rounds,won,mode)
+    SELECT ${r.match},${p.id},${p.score},${r.battle?.outcomes.length??r.deck.length},${p.score===top&&(!r.battle||top>0)},${r.battle?'song-battle':'guess-song'}
+    WHERE EXISTS(SELECT 1 FROM rooms WHERE code=${r.code} AND version=${r.version} AND state=${state}::jsonb AND expires_at>now())
     ON CONFLICT DO NOTHING RETURNING match_id`);
   const result=await db.transaction(q);must(result[0].length,'error.roomChanged',409);
 }
@@ -139,16 +142,24 @@ async function currentRoom(db:DB,code:string,actor:string){
     const r=await loadRoom(db,code);let changed=false;
     if(r.players.some(p=>p.id===actor))await db`INSERT INTO room_presence(room_code,profile_id) VALUES (${code},${actor}) ON CONFLICT(room_code,profile_id) DO UPDATE SET last_seen_at=now() WHERE room_presence.last_seen_at<now()-interval '20 seconds'`;
     const stale=await db`SELECT profile_id FROM room_presence WHERE room_code=${code} AND last_seen_at<now()-interval '150 seconds'`;
-    for(const p of r.players.filter(p=>stale.some(s=>s.profile_id===p.id))){act(r,p.id,{action:'leave'});changed=true;}
+    if(r.battle){
+      const online=r.players.find(p=>!stale.some(s=>s.profile_id===p.id));
+      if(online&&stale.some(s=>s.profile_id===r.host)){r.host=online.id;changed=true;}
+    }else for(const p of r.players.filter(p=>stale.some(s=>s.profile_id===p.id))){act(r,p.id,{action:'leave'});changed=true;}
     if(!r.players.length&&changed){r.phase='lobby';r.round=undefined;r.deck=[];r.roundIndex=-1;}
     // Revoked/expired content must disappear even from saved snapshots and future cards.
-    if(r.deck.length){const allowed=new Map((await tasks(db,r.deck.map(t=>t.id))).map(t=>[t.id,t.revision]));
+    if(r.deck.length){const allowed=new Map((await published(db,r.deck.map(t=>t.id))).map(t=>[t.id,t.revision]));
       if(r.deck.some(t=>allowed.get(t.id)!==t.revision)){r.phase='lobby';r.round=undefined;r.deck=[];r.roundIndex=-1;changed=true;}}
-    changed=tick(r)||changed;
+    changed=(r.battle?tickBattle(r):tick(r))||changed;
     if(!changed)return r;
     try{await saveRoom(db,r,r.version);return r;}catch(e){if(!(e instanceof AppError)||e.status!==409||n===2)throw e;}
   }throw new AppError(409,'error.reloadRoom');
 }
+const roomView=(r:Room,id:string)=>{
+  if(r.battle)return battleView(r,id);
+  const legacy=view(r,id);
+  return {...legacy,round:legacy.round?{...legacy.round,media:null}:null,mode:'legacy' as const};
+};
 const publicSong=(s:Record<string,any>)=>({id:s.id,title:s.title,artists:s.artists,album:s.album,year:s.year,genre:s.genre,language:s.language,source:s.source});
 
 async function api(req:Request,env:Env){
@@ -257,7 +268,7 @@ async function api(req:Request,env:Env){
     return json({id,...fields,source:'worlds'},201);
   }
   if(path==='/api/catalog'&&method==='GET'){
-    const pool=await tasks(db),ids=pool.map(t=>t.id);
+    const pool=await published(db),ids=pool.map(t=>t.id);
     const rows=ids.length?await db`SELECT DISTINCT s.* FROM songs s JOIN contribution_songs cs ON cs.song_id=s.id WHERE cs.contribution_id=ANY(${ids}::uuid[]) ORDER BY s.title LIMIT 1000`:[];
     const search=normalized(u.searchParams.get('q')||'').slice(0,100),genre=u.searchParams.get('genre')||'';
     return json({songs:rows.filter(s=>(!genre||s.genre===genre)&&normalized([s.title,...s.artists,s.album,s.genre].join(' ')).includes(search)).map(publicSong),
@@ -266,7 +277,9 @@ async function api(req:Request,env:Env){
   if(path==='/api/leaderboard'&&method==='GET')return json({players:await db`SELECT p.name,SUM(r.score)::int points,COUNT(*)::int games FROM results r JOIN profiles p ON p.id=r.profile_id GROUP BY p.id ORDER BY SUM(r.score) DESC,COUNT(*) DESC LIMIT 20`});
   const me=await identity(req,db,env);
   if(path==='/api/me'&&method==='GET'){
-    const stats=await db`SELECT COUNT(*)::int games,COALESCE(SUM(score),0)::int points,COALESCE(SUM(rounds),0)::int rounds,COUNT(*) FILTER(WHERE won)::int wins FROM results WHERE profile_id=${me.id}`;
+    const stats=await db`SELECT COUNT(*)::int games,COALESCE(SUM(score),0)::int points,COALESCE(SUM(rounds),0)::int rounds,COUNT(*) FILTER(WHERE won)::int wins,
+      COUNT(*) FILTER(WHERE mode='song-battle')::int "battleGames",COALESCE(SUM(score) FILTER(WHERE mode='song-battle'),0)::int "battlePoints"
+      FROM results WHERE profile_id=${me.id}`;
     return json({...me,stats:stats[0],hub:{enabled:hubConfigured(env),url:env.HUB_ORIGIN},achievements:[...(stats[0].games?['first_session']:[]),...(stats[0].points>=10?['ten_titles']:[])]});
   }
   if(path==='/api/me'&&method==='PATCH'){
@@ -302,7 +315,7 @@ async function api(req:Request,env:Env){
   if(path==='/api/contributions'&&method==='GET')return json({contributions:await db`SELECT id,body,status,revision,review,created_at FROM contributions WHERE author_id=${me.id} ORDER BY updated_at DESC LIMIT 100`});
   if(path==='/api/contributions'&&method==='POST'){
     await limit(db,`contribution:${me.id}`,20,86400);
-    const c=contributionSchema.parse(await body(req)),id=crypto.randomUUID(),fingerprint=await hash(normalized(c.song.title)+'|'+c.song.artists.map(normalized).sort().join('|')+'|'+normalized(c.prompt));
+    const c=metadataSchema.parse(await body(req)),id=crypto.randomUUID(),fingerprint=await hash(normalized(c.song.title)+'|'+c.song.artists.map(normalized).sort().join('|')+'|metadata');
     await db.transaction([db`INSERT INTO contributions(id,author_id,body,fingerprint) VALUES (${id},${me.id},${JSON.stringify(c)}::jsonb,${fingerprint})`,
       db`INSERT INTO contribution_events(contribution_id,actor,action,revision,snapshot) VALUES (${id},${me.id},'create',1,${JSON.stringify(c)}::jsonb)`]);
     return json({id,status:'pending',revision:1},201);
@@ -310,11 +323,12 @@ async function api(req:Request,env:Env){
   const contributionPath=/^\/api\/contributions\/([a-f0-9-]{36})$/.exec(path);
   if(contributionPath&&['PATCH','DELETE'].includes(method)){
     const id=contributionPath[1],input=await body(req),revision=z.number().int().positive().parse(input.revision);
-    const old=await db`SELECT body,revision FROM contributions WHERE id=${id} AND author_id=${me.id}`;
+    const old=await db`SELECT body,revision,fingerprint FROM contributions WHERE id=${id} AND author_id=${me.id}`;
     must(old[0],'error.notFoundContribution',404);must(old[0].revision===revision,'error.contributionChanged',409);
-    const c=method==='PATCH'?contributionSchema.parse(input.body):old[0].body;
+    if(method==='PATCH')must(old[0].body.kind==='metadata','battle.legacyClosed',409);
+    const c=method==='PATCH'?metadataSchema.parse(input.body):old[0].body;
     const status=method==='DELETE'?'withdrawn':'pending',review={status};
-    const fingerprint=await hash(normalized(c.song.title)+'|'+c.song.artists.map(normalized).sort().join('|')+'|'+normalized(c.prompt));
+    const fingerprint=method==='PATCH'?await hash(normalized(c.song.title)+'|'+c.song.artists.map(normalized).sort().join('|')+'|metadata'):old[0].fingerprint;
     const results=await db`WITH changed AS (UPDATE contributions SET body=${JSON.stringify(c)}::jsonb,fingerprint=${fingerprint},status=${status},review=${JSON.stringify(review)}::jsonb,revision=revision+1,updated_at=now() WHERE id=${id} AND author_id=${me.id} AND revision=${revision} RETURNING *)
       INSERT INTO contribution_events(contribution_id,actor,action,revision,snapshot) SELECT id,${me.id},${method==='DELETE'?'withdraw':'edit'},revision,body FROM changed RETURNING revision`;
     must(results.length,'error.contributionChanged',409);return json({id,status,revision:revision+1});
@@ -332,13 +346,14 @@ async function api(req:Request,env:Env){
     await isAdmin(req,env);
     const input=z.object({id:z.string().uuid(),revision:z.number().int().positive(),status:z.enum(['approved','blocked','withdrawn']),reason:z.string().trim().min(12).max(1500),evidenceChecked:z.boolean(),mediaChecked:z.boolean().default(false)}).parse(await body(req));
     const rows=await db`SELECT body FROM contributions WHERE id=${input.id} AND revision=${input.revision}`;
-    must(rows[0],'error.reportChanged',409);const c=contributionSchema.parse(rows[0].body);
+    must(rows[0],'error.reportChanged',409);
     const review:Review={status:input.status,reason:input.reason,evidenceChecked:input.evidenceChecked,mediaChecked:input.mediaChecked,reviewer:me.id,reviewedAt:new Date().toISOString(),operationId:crypto.randomUUID()};
-    if(input.status==='approved')must(canPublish(c,review),'error.rightsInsufficient');
-    const songId=crypto.randomUUID(),songIdentity=await hash(normalized(c.song.title)+'|'+c.song.artists.map(normalized).sort().join('|'));
     const queries=[db`WITH changed AS (UPDATE contributions SET status=${input.status},review=${JSON.stringify(review)}::jsonb,revision=revision+1,updated_at=now() WHERE id=${input.id} AND revision=${input.revision} RETURNING *)
       INSERT INTO contribution_events(contribution_id,actor,action,revision,snapshot) SELECT id,${me.id},${input.status},revision,jsonb_build_object('body',body,'review',review) FROM changed RETURNING contribution_id`];
     if(input.status==='approved'){
+      const c=metadataSchema.parse(rows[0].body);
+      must(canPublish(c,review),'error.rightsInsufficient');
+      const songId=crypto.randomUUID(),songIdentity=await hash(normalized(c.song.title)+'|'+c.song.artists.map(normalized).sort().join('|'));
       queries.push(db`INSERT INTO songs(id,identity,title,artists,album,year,genre,language,external_ids,source)
         SELECT ${songId},${songIdentity},${c.song.title},${c.song.artists},${c.song.album},${c.song.year??null},${c.song.genre},${c.song.language},${JSON.stringify({musicbrainz:c.song.musicbrainzId})}::jsonb,${c.song.source}
         WHERE EXISTS(SELECT 1 FROM contributions WHERE id=${input.id} AND revision=${input.revision+1} AND review->>'operationId'=${review.operationId!})
@@ -354,32 +369,39 @@ async function api(req:Request,env:Env){
     await isAdmin(req,env);const i=z.object({id:z.string().uuid()}).parse(await body(req));await db`UPDATE reports SET status='resolved' WHERE id=${i.id}`;return json({ok:true});
   }
   if(path==='/api/rooms'&&method==='POST'){
+    z.object({mode:z.literal('song-battle').default('song-battle')}).strict().parse(await body(req));
     await limit(db,`rooms:${me.id}`,12,3600);
     const code=Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('');
-    const r=createRoom(code,me.id,me.name);await db.transaction([db`INSERT INTO rooms(code,version,state,expires_at) VALUES (${code},1,${JSON.stringify(r)}::jsonb,${new Date(r.expires).toISOString()})`,db`INSERT INTO room_presence(room_code,profile_id) VALUES (${code},${me.id})`]);
-    return json(view(r,me.id),201);
+    const r=createRoom(code,me.id,me.name);enableBattle(r);await db.transaction([db`INSERT INTO rooms(code,version,state,expires_at) VALUES (${code},1,${JSON.stringify(r)}::jsonb,${new Date(r.expires).toISOString()})`,db`INSERT INTO room_presence(room_code,profile_id) VALUES (${code},${me.id})`]);
+    return json(roomView(r,me.id),201);
   }
   const roomPath=/^\/api\/rooms\/([A-Z2-9]{8})(?:\/(join|action))?$/.exec(path);
   if(roomPath){
     const [,code,endpoint]=roomPath;
     const r=await currentRoom(db,code,me.id);
-    if(method==='GET'&&!endpoint)return json(view(r,me.id));
+    if(method==='GET'&&!endpoint)return json(roomView(r,me.id));
     if(method==='POST'&&endpoint==='join'){
+      must(r.battle||r.players.some(p=>p.id===me.id),'battle.legacyClosed',409);
       await limit(db,`join:${me.id}`,30);const version=r.version;join(r,me.id,me.name);await saveRoom(db,r,version);
-      await db`INSERT INTO room_presence(room_code,profile_id) VALUES (${code},${me.id}) ON CONFLICT(room_code,profile_id) DO UPDATE SET last_seen_at=now()`;return json(view(r,me.id));
+      await db`INSERT INTO room_presence(room_code,profile_id) VALUES (${code},${me.id}) ON CONFLICT(room_code,profile_id) DO UPDATE SET last_seen_at=now()`;return json(roomView(r,me.id));
     }
     if(method==='POST'&&endpoint==='action'){
-      const input=z.object({version:z.number().int().positive(),action:z.string().max(20),match:z.string().uuid().optional(),round:z.number().int().optional(),answer:z.string().max(180).optional(),settings:z.object({rounds:z.number(),seconds:z.number(),answerType:z.enum(['choice','text']),category:z.string()}).optional()}).strict().parse(await body(req));
+      const input=z.object({version:z.number().int().positive(),action:z.string().max(20),match:z.string().uuid().optional(),round:z.number().int().optional(),answer:z.string().max(180).optional(),video:z.string().max(1500).optional(),official:z.boolean().optional(),battleSettings:z.object({format:z.enum(['duel','tournament']),seconds:z.number()}).optional()}).strict().parse(await body(req));
       must(input.version===r.version,'error.roomChanged',409);
-      const version=r.version;act(r,me.id,input as Action,input.action==='start'?await tasks(db):[]);
-      await saveRoom(db,r,version);return json(input.action==='leave'?{ok:true}:view(r,me.id));
+      const version=r.version;
+      if(r.battle)actBattle(r,me.id,input);
+      else{
+        must(['answer','next','leave'].includes(input.action),'battle.legacyClosed',409);
+        act(r,me.id,input);
+      }
+      await saveRoom(db,r,version);return json(input.action==='leave'?{ok:true}:roomView(r,me.id));
     }
   }
   if(path==='/api/media'&&method==='POST'){
     must(env.MEDIA,'error.storageInactive',503);
     await limit(db,`uploads:${me.id}`,5,86400);
-    const purpose=z.enum(['audio','evidence','image']).parse(u.searchParams.get('purpose')) as MediaPurpose;
-    const max=purpose==='audio'?2*1024*1024:1024*1024;const reader=req.body?.getReader();must(reader,'error.fileMissing');
+    const purpose=z.enum(['evidence','image']).parse(u.searchParams.get('purpose')) as MediaPurpose;
+    const max=1024*1024;const reader=req.body?.getReader();must(reader,'error.fileMissing');
     let size=0;const chunks:Uint8Array[]=[];while(true){const {value,done}=await reader!.read();if(done)break;size+=value.length;if(size>max){await reader!.cancel();throw new AppError(413,'error.fileTooLarge');}chunks.push(value);}
     const bytes=new Uint8Array(size);let off=0;for(const chunk of chunks){bytes.set(chunk,off);off+=chunk.length;}
     const mime=req.headers.get('Content-Type')?.split(';')[0]||'';validateUpload(bytes,mime,purpose);
@@ -403,7 +425,7 @@ async function api(req:Request,env:Env){
 const security={
   'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','X-Frame-Options':'DENY',
   'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
-  'Content-Security-Policy':"default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self'; img-src 'self' data:; connect-src 'self' https://www.youtube.com; frame-src https://www.youtube.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+  'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
   'X-Robots-Tag':'noindex, nofollow'
 };
 export default {
@@ -420,7 +442,7 @@ export default {
     }
     catch(e){
       if(e instanceof z.ZodError)r=json({error:e.issues.map(i=>isMessageKey(i.message)?t(requestLocale,i.message):t(requestLocale,'error.validation')).join(' ')},400);
-      else if(e instanceof AppError)r=json({error:t(requestLocale,e.key,e.values)},e.status);
+      else if(e instanceof AppError)r=json({error:t(requestLocale,e.key,e.values),code:e.key},e.status);
       else if((e as {code?:string})?.code==='23505')r=json({error:t(requestLocale,'error.duplicate')},409);
       else{console.error('Music-Worlds request failed',e instanceof Error?e.name:'unknown');r=json({error:t(requestLocale,'error.request')},500);}
     }
@@ -430,6 +452,12 @@ export default {
   },
   async scheduled(_event:unknown,env:Env){
     const db=neon(env.DATABASE_URL);await db.transaction([
+      db`UPDATE rooms SET version=version+1,
+        state=jsonb_set(jsonb_set(jsonb_set(state,'{phase}','"aborted"'),'{version}',to_jsonb(version+1)),
+          '{battle}',((state->'battle') - 'pair') || '{"entries":[],"votes":{},"reports":{},"pending":[],"advancing":[]}'::jsonb)
+        WHERE state->>'phase' IN ('submitting','voting','reveal')
+          AND (state->'battle'->>'expires')::bigint <= extract(epoch FROM now())*1000
+          AND expires_at>now()`,
       db`DELETE FROM rooms WHERE code IN(SELECT code FROM rooms WHERE expires_at<now() LIMIT 500)`,
       db`DELETE FROM sessions WHERE token_hash IN(SELECT token_hash FROM sessions WHERE expires_at<now() LIMIT 1000)`,
       db`DELETE FROM rate_limits WHERE key IN(SELECT key FROM rate_limits WHERE expires_at<now() LIMIT 1000)`,

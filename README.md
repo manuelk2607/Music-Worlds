@@ -2,7 +2,9 @@
 
 Eigenständige Musikspielplattform für Freunde und Familie. Ziel: **https://music-worlds.maki26.workers.dev/**. Repository: https://github.com/manuelk2607/Music-Worlds (privat).
 
-Vier Bereiche: **Spielen**, **Entdecken**, **Beitragen**, **Profil**. Ein konkreter Modus: **Errate das Lied**, solo oder mit bis zu zehn Personen, Multiple Choice oder freie Titelantwort. Ein Punkt pro richtiger Antwort; private Räume, serverseitige Fristen, Auflösung, Wiederverbindung, Hostwechsel, Rematches und Bestenliste.
+Vier Bereiche: **Spielen**, **Entdecken**, **Beitragen**, **Profil**. **Song Battle** bietet Einzelduelle und Turniere für bis zu zehn Personen. Spieler reichen offizielle YouTube-Links im privaten Raum ein, hören die Songs auf YouTube und stimmen geheim ab. Punkte gehen an die Einreicher gewinnender Songs. Profil und Bestenliste verwenden die gespeicherten Ergebnisse. Neue Katalogbeiträge enthalten redaktionell überprüfbare Musikmetadaten.
+
+Die frühere Titelquiz-Auswahl wurde eingestellt. Existierende Beiträge bleiben in der Autoransicht verfügbar und können zurückgezogen werden. Bereits gestartete Alträume können ihre Runde abschließen. [Hinweise zu Links, Aufbewahrung und Moderation](docs/RIGHTS.md)
 
 ## Architektur
 

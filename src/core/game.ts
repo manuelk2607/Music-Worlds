@@ -1,10 +1,11 @@
 import { AppError, normalized, type Task } from '../domain';
 import { musicRound, musicPoint, musicHelp, type MusicTask } from './ported-quiz';
 import type {MessageKey} from '../i18n/de';
+import type {Battle} from './song-battle';
 
 export type Player={id:string;name:string;score:number;joined:number};
 type Round={task:Task;choices:{id:string;text:string}[];correctId:string;answers:Record<string,string>;deadline:number};
-export type Room={code:string;version:number;host:string;players:Player[];phase:'lobby'|'voting'|'reveal'|'finished';match:string;
+export type Room={code:string;version:number;host:string;players:Player[];phase:'lobby'|'submitting'|'voting'|'reveal'|'finished'|'aborted';match:string;battle?:Battle;
   settings:{rounds:number;seconds:number;answerType:'choice'|'text';category:string}; deck:Task[];roundIndex:number;round?:Round;
   played:string[];history:{match:string;scores:Player[]}[];expires:number};
 export const fail=(ok:unknown,key:MessageKey,status=409,values:Record<string,string|number>={})=>{if(!ok)throw new AppError(status,key,values);};
@@ -71,11 +72,14 @@ export function join(r:Room,id:string,name:string,now=Date.now()){
   fail(r.phase==='lobby','error.joinLobby');fail(r.players.length<10,'error.roomFull');
   r.players.push({id,name,score:0,joined:now});
 }
+export function roomSummary(r:Room,now:number){
+  return {code:r.code,version:r.version,host:r.host,players:r.players,phase:r.phase,match:r.match,
+    roundIndex:r.roundIndex,serverTime:now,history:r.history};
+}
 export function view(r:Room,id:string,now=Date.now()){
   fail(r.players.some(p=>p.id===id),'error.member',403);
   const round=r.round,shown=r.phase==='reveal'||r.phase==='finished',c=round?.task.contribution;
-  return {code:r.code,version:r.version,host:r.host,players:r.players,phase:r.phase,match:r.match,settings:r.settings,
-    roundIndex:r.roundIndex,serverTime:now,history:r.history,remaining:r.settings.rounds-r.roundIndex-1,
+  return {...roomSummary(r,now),settings:r.settings,remaining:r.settings.rounds-r.roundIndex-1,
     round:round&&c?{prompt:c.prompt,kind:c.kind,language:c.song.language||'und',choices:r.settings.answerType==='choice'?round.choices:[],deadline:round.deadline,
       answered:Object.keys(round.answers),myAnswer:round.answers[id],help:musicHelp(portable(round.task),2),
       solution:shown?{contributionId:round.task.id,title:c.song.title,artists:c.song.artists,source:c.song.source,correctId:round.correctId}:null,

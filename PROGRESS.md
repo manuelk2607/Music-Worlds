@@ -1,5 +1,35 @@
 # Music-Worlds — Fortschritt
 
+## Acht neue Musikspiele – Paket 1: Song Battle
+
+Stand 29.11.2026. Ausgangspunkt `9074095` mit produktivem Worlds-Login.
+Song Battle ersetzt das Titelquiz in der öffentlichen Auswahl und erfasst
+neue Katalogbeiträge als belegte Musikmetadaten. Alte Beiträge bleiben
+einsehbar und rückziehbar, gestartete Alträume können abgeschlossen werden.
+Migration 009 ergänzt den Ergebnis-Modus additiv. Historische Punkte,
+Profile und Bestenlisten bleiben erhalten.
+
+- Spielbar als Duell oder Turnier mit drei bis acht Songs. Einreichungsfenster,
+  anonyme Einzelstimmen, serverseitiger Spielplan, Stimmzählung, Los bei
+  Gleichstand vor dem Finale, geteilter Finalsieg und persönliche Punkte.
+- Bestehende private Räume, Einladungen, Versionskontrolle und Worlds-Anmeldung
+  wiederverwendet. Erneute Verbindung erhält Mitgliedschaft und Stimme.
+- Ausschließlich externe YouTube-Links mit Upload-Bestätigung. Meldungen
+  blenden Links für Meldende aus und informieren die Spielleitung.
+  Abschluss, Abbruch und Ablauf entfernen die Links. Ergebnisse enthalten
+  Songnummern, Stimmzahlen und Punkte. Details in `docs/RIGHTS.md`.
+- Lokal bestanden: 31 Unit-Tests, 102 Assertions auf isoliertem PostgreSQL,
+  Typprüfung, Lint und Worker-Build. Chromium mit zwei unabhängigen Sitzungen
+  (DE Desktop, EN Touch bei 320 px) spielte ein vollständiges Turnier
+  einschließlich Reload, verdeckter Stimmen, externer Links, Linkbereinigung
+  und Wechsel auf DE nach Abschluss.
+  Zwei Solo-Durchläufe bestanden zusätzlich, einer davon mit einem über
+  signierte OIDC-Testnachweise angemeldeten Worlds-Profil. Die bisherige
+  Gastübernahme und die vorhandenen Gastpunkte bestanden ihre Regressionstests.
+- Produktion: Freigabe und Verifikation folgen über den bestehenden Workflow.
+  Nächstes Paket nach Prüfung der Veröffentlichung: Blind Ranking mit
+  dauerhaft gesperrten Rangentscheidungen und verdeckter Songfolge.
+
 ## Zentrale Anmeldung als Produktionsstandard – 25.11.2026
 
 Die Produktionskonfiguration enthält die bereits verwendeten Worlds-OIDC-

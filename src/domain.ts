@@ -17,10 +17,16 @@ import {safeURL} from './urls';
 const url = z.string().max(1500).transform((s, ctx) => {
   try { return safeURL(s); } catch { ctx.addIssue({code:'custom',message:'error.url'}); return z.NEVER; }
 });
-export const contributionSchema = z.object({
-  song: z.object({title:text(180), artists:z.array(text(100)).min(1).max(8), album:z.string().trim().max(180).default(''),
+const songSchema = z.object({title:text(180), artists:z.array(text(100)).min(1).max(8), album:z.string().trim().max(180).default(''),
     year:z.number().int().min(1000).max(new Date().getUTCFullYear()+1).optional(), genre:text(60), language:z.string().trim().max(30).default(''),
-    musicbrainzId:z.string().uuid().optional(), source:url}),
+    musicbrainzId:z.string().uuid().optional(), source:url});
+export const metadataSchema=z.object({kind:z.literal('metadata'),song:songSchema}).strict().superRefine((v,c)=>{
+  const host=new URL(v.song.source).hostname;
+  if(/(?:^|\.)(?:youtube\.com|youtu\.be|youtube-nocookie\.com|googlevideo\.com)$/.test(host))
+    c.addIssue({code:'custom',message:'catalog.metadataSource'});
+});
+export const contributionSchema = z.object({
+  song:songSchema,
   kind:z.enum(['original_hint','lyrics','audio']), prompt:text(3000), hint:z.string().trim().max(300).default(''),
   alternatives:z.array(text(180)).length(3), aliases:z.array(text(180)).max(10).default([]),
   difficulty:z.enum(['easy','medium','hard']), category:z.enum(['pop','rock','electronic','classical','mixed']),
@@ -38,9 +44,11 @@ export const contributionSchema = z.object({
   if(v.media) { try { normalizeExternalMedia(v.media); } catch(e) { c.addIssue({code:'custom',message:(e as Error).message}); } }
 });
 export type Contribution = z.infer<typeof contributionSchema>;
+export type Metadata = z.infer<typeof metadataSchema>;
 export type Review = {status:'pending'|'approved'|'blocked'|'withdrawn'; reviewer?:string; reason?:string; evidenceChecked?:boolean; mediaChecked?:boolean; reviewedAt?:string;operationId?:string};
-export function canPublish(c:Contribution, review:Review, now=Date.now()) {
+export function canPublish(c:Contribution|Metadata, review:Review, now=Date.now()) {
   if(review.status!=='approved' || !review.reviewer || !review.reason || !review.evidenceChecked || !review.reviewedAt) return false;
+  if(c.kind==='metadata')return true;
   const r=c.rights;
   if(r.expires && Date.parse(r.expires)<=now) return false;
   if(r.basis==='rights_unverified' || !r.holder || !r.evidence) return false;

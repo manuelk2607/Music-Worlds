@@ -12,3 +12,11 @@
 button.catalog-row{width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;text-align:left;font-weight:400}.catalog-row:hover{background:var(--panel)}pre{max-width:100%;overflow:auto;white-space:pre-wrap;word-break:break-word}.panel+.panel{margin-top:20px}
 
 .grid>.panel+.panel,.stats>.panel+.panel{margin-top:0}
+
+.battle-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin-block:1rem}
+.battle-choice{display:flex;flex-direction:column;align-items:stretch;gap:.75rem;padding:1rem;border:1px solid var(--line);border-radius:1rem}
+.battle-choice h3,.battle-choice p,.round-top h2{margin:0}
+.battle-choice button,.battle-choice .button{white-space:normal;text-align:center;justify-content:center}
+.battle-results{display:grid;gap:.75rem;padding-inline-start:1.5rem}
+.battle-results span{display:block}
+#battle-entry,#battle-settings{margin-block:1rem}
