@@ -8,6 +8,8 @@ Die frühere Titelquiz-Auswahl wurde eingestellt. Existierende Beiträge bleiben
 
 **Blind Ranking** läuft solo oder gemeinsam mit drei bis acht Songs, standardmäßig fünf. Jede vergebene Position bleibt gesperrt. Der nächste Song wird erst nach Abschluss des aktuellen Schritts sichtbar. Die persönlichen Ranglisten erscheinen gemeinsam am Ende. Die Katalogvariante bietet eine externe YouTube-Suche. Bei einer Runde mit eigenen offiziellen Links öffnen sich die eingereichten Videos direkt auf YouTube. Die Links werden wie bei Song Battle bereinigt.
 
+**Playlist Challenge** ist für zwei bis zehn Personen. Wählt ein Preset oder ein eigenes Thema und reicht je einen Song über einen offiziellen YouTube-Link ein. Die Teilnehmenden wählen anonym einen Favoriten oder ordnen bis zu drei fremde Songs für 3, 2 und 1 Punkt. Eigenstimmen sind ausgeschlossen. Die Auflösung zeigt die Einreicher, Punktzahlen und bei Gleichstand alle Erstplatzierten. Links werden beim Abschluss entfernt.
+
 ## Architektur
 
 TypeScript-Worker mit Static Assets, kleiner Browserclient ohne Frameworklaufzeit und eigener Neon-PostgreSQL-Datenbank. Sprachwelten-Konzepte und der lokal vorbereitete portable Quizkern wurden gezielt adaptiert; keine laufende Abhängigkeit von Sprachwelten oder Hub. SQL ist parametrisiert. Räume verwenden atomare Versionsvergleiche; Ergebnisse werden nur beim erfolgreichen Abschluss einmal gespeichert. Anwesenheit liegt getrennt vom Spielzustand. Private Rechtebelege gelangen nicht in öffentliche Projektionen.

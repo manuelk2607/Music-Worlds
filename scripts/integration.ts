@@ -5,6 +5,7 @@ import {SESSION_COOKIE,token} from '@worlds-hub/auth';
 import {hash} from '@worlds-hub/auth/store';
 import {sessionEventContentType,sessionRevocationPath,signSessionRevocation} from '@worlds-hub/auth/session-revocation';
 import worker,{type Env} from '../src/worker';
+import {t} from '../src/i18n';
 import {hubConfig} from '../src/worlds-auth';
 import {seedContributions} from '../src/seed-data';
 import {migrate} from './migrate';
@@ -139,6 +140,69 @@ try{
   await worker.scheduled({},env);
   const expiredRanking=(await sql`SELECT state,version FROM rooms WHERE code=${ranking.code}`)[0];
   eq(expiredRanking.state.phase,'aborted');eq(expiredRanking.state.ranking.tracks,[]);eq(expiredRanking.state.version,expiredRanking.version);
+  const playlist=(await request(a,'/rooms','POST',{mode:'playlist-challenge'})).body;
+  const playlistPath='/rooms/'+playlist.code;
+  eq(playlist.mode,'playlist-challenge');
+  let plRoom=playlist;
+  const plRequest=(client:Client,action:string,extra:Record<string,unknown>={})=>
+    request(client,playlistPath+'/action','POST',{version:plRoom.version,match:plRoom.match,round:plRoom.roundIndex,action,...extra});
+  const plAct=async(client:Client,action:string,extra:Record<string,unknown>={})=>{
+    const response=await plRequest(client,action,extra);
+    eq(response.status,200);plRoom=response.body;
+  };
+  const missingPlayers=await plRequest(a,'start');
+  eq(missingPlayers.status,409);eq(missingPlayers.body.error,t('de','playlist.needPlayers'));
+  eq((await request(c,playlistPath)).status,403);
+  eq((await request(b,playlistPath+'/join','POST',{})).status,200);
+  plRoom=(await request(c,playlistPath+'/join','POST',{})).body;
+  const settings={playlistSettings:{topic:'custom',custom:'Late night test',voting:'ranked',seconds:120}};
+  eq((await plRequest(b,'settings',settings)).status,403);
+  await plAct(a,'settings',settings);
+  await plAct(a,'start');
+  const playlistEntry=(title:string,id:string)=>({title,video:'https://youtu.be/'+id,official:true});
+  await plAct(a,'submit',playlistEntry('Entry A','66666666666'));
+  eq((await request(b,playlistPath)).body.playlist.candidates,[]);
+  const extraPlaylistEntry=await plRequest(a,'submit',playlistEntry('Extra','AAAAAAAAAAA'));
+  eq(extraPlaylistEntry.status,409);eq(extraPlaylistEntry.body.error,t('de','battle.entryLimit'));
+  await plAct(b,'submit',playlistEntry('Entry B','77777777777'));
+  await plAct(c,'submit',playlistEntry('Entry C','99999999999'));
+  eq(plRoom.phase,'voting');
+  const candidate=(title:string)=>plRoom.playlist.candidates.find((entry:any)=>entry.title===title).id;
+  const [entryA,entryB,entryC]=['Entry A','Entry B','Entry C'].map(candidate);
+  eq(plRoom.playlist.candidates.every((entry:any)=>entry.owner===undefined),true);
+  eq(plRoom.playlist.results,[]);
+  const own=await plRequest({...b,language:'en'},'answer',{ballot:[entryB]});
+  eq(own.status,400);eq(own.body.error,'You can’t vote for your own song.');
+  const repeatedPick=await plRequest(a,'answer',{ballot:[entryB,entryB]});
+  eq(repeatedPick.status,400);eq(repeatedPick.body.error,t('de','playlist.invalidBallot'));
+  const doubleBallot=await Promise.all([plRequest(a,'answer',{ballot:[entryC,entryB]}),plRequest(a,'answer',{ballot:[entryC,entryB]})]);
+  eq(doubleBallot.map(ballot=>ballot.status).sort(),[200,409]);
+  plRoom=(await request(a,playlistPath)).body;
+  eq(plRoom.playlist.ownBallot,[entryC,entryB]);
+  eq((await request(b,playlistPath)).body.playlist.ownBallot,undefined);
+  await plAct(b,'answer',{ballot:[entryC,entryA]});
+  await plAct(c,'answer',{ballot:[entryA,entryB]});
+  eq(plRoom.phase,'finished');
+  eq(plRoom.playlist.results.map((entry:any)=>[entry.owner.name,entry.score,entry.winner]),[
+    ['Integration C',6,true],['Integration A',5,false],['Integration B',4,false],
+  ]);
+  eq(plRoom.playlist.candidates,[]);
+  const finishedPlaylist=(await sql`SELECT state FROM rooms WHERE code=${playlist.code}`)[0].state;
+  eq(finishedPlaylist.playlist.entries,[]);
+  eq(finishedPlaylist.playlist.ballots,{});
+  eq(finishedPlaylist.playlist.reports,{});
+  eq((await sql`SELECT score,won,mode FROM results WHERE match_id=${plRoom.match} ORDER BY score DESC`)
+    .map(row=>[row.score,row.won,row.mode]),[[6,true,'playlist-challenge'],[5,false,'playlist-challenge'],[4,false,'playlist-challenge']]);
+  eq((await request(c,'/me')).body.stats.playlistGames,1);
+  eq((await request(c,'/me')).body.stats.playlistPoints,6);
+  await plAct(a,'rematch');
+  await plAct(a,'start');
+  await plAct(b,'submit',playlistEntry('Expiring Entry','ABABABABABA'));
+  await sql`UPDATE rooms SET state=jsonb_set(state,'{playlist,expires}','0'::jsonb) WHERE code=${playlist.code}`;
+  await worker.scheduled({},env);
+  const expiredPlaylist=(await sql`SELECT state,version FROM rooms WHERE code=${playlist.code}`)[0];
+  eq(expiredPlaylist.state.phase,'aborted');eq(expiredPlaylist.state.playlist.entries,[]);
+  eq(expiredPlaylist.state.version,expiredPlaylist.version);
   const legacy=await newClient('Legacy fixture'),oldId=crypto.randomUUID(),oldInput=seedContributions[0];
   try{
     await sql`INSERT INTO contributions (id,author_id,body,fingerprint) VALUES(${oldId},${legacy.id},${JSON.stringify(oldInput)}::jsonb,${crypto.randomUUID()})`;

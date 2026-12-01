@@ -1,5 +1,36 @@
 # Music-Worlds — Fortschritt
 
+## Acht neue Musikspiele – Paket 3: Playlist Challenge
+
+Stand 01.12.2026. Spielbar in privaten Räumen für zwei bis zehn Personen.
+Die Spielleitung wählt eines von fünf Themen oder gibt ein eigenes Thema an.
+Pro Person ist ein bestätigter offizieller YouTube-Link möglich. Die Vorschläge
+erscheinen erst in der Abstimmung in zufälliger Reihenfolge und tragen bis
+zur Auflösung keine Einreichernamen.
+
+Favoritenstimmen zählen einen Punkt. Ein Ranking bewertet bis zu drei fremde
+Songs mit 3, 2 und 1 Punkt. Der Server sperrt Eigenstimmen, Mehrfachstimmen
+und doppelte Picks. Eine Enthaltung ist möglich. Bei positivem Gleichstand
+gewinnen alle Erstplatzierten. Reload erhält Stimmzettel und Mitgliedschaft.
+Bei explizitem Austritt während der Abstimmung bleibt die Kandidatenliste
+stabil und der Stimmzettel der austretenden Person wird entfernt.
+Die gemeinsame Auflösung zeigt Songtitel, Einreicher und Punkte. Das Profil
+und die Bestenliste verwenden die bestehenden Ergebnisdaten. Migration 011
+ergänzt die Spieldefinition.
+
+Links öffnen direkt bei YouTube. Meldungen blenden den betroffenen Link für
+Meldende aus und informieren die Spielleitung. Abschluss, Abbruch, Frist
+und Bereinigung verwaister Räume entfernen URLs und Video-IDs. Maßgebliche
+Quellen und Aufbewahrung sind in `docs/RIGHTS.md` dokumentiert.
+
+39 Unit-Tests, 166 isolierte Datenbankprüfungen, Typprüfung, Lint, Audit
+und Worker-Build bestanden. Chromium prüfte Deutsch auf Desktop und Englisch
+bei 320 px mit Touch und drei unabhängigen Sitzungen. Beide Abstimmungs-
+varianten, Thema und Einreichung, Eingabefehler, privater Stimmzettel nach
+Reload, Sprachwechsel mit offenem Formular, Linkmeldung, Gleichstand und
+Profilanzeige bestanden. Produktionslauf ausstehend.
+Danach folgt Music Timeline.
+
 ## Acht neue Musikspiele – Paket 2: Blind Ranking
 
 Stand 01.12.2026. Solo und im Mehrspielerraum spielbar mit drei bis acht

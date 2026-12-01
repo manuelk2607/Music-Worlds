@@ -1,5 +1,7 @@
 import { battleContent, type BattleRoom } from './battle-ui';
 import { rankingContent, type RankingRoom } from './ranking-ui';
+import { playlistContent, type PlaylistRoom } from './playlist-ui';
+import { gameModes, type GameMode } from './core/game-options';
 import {date as formatDate,isMessageKey,localeFrom,localeFromPath,localePath,number as formatNumber,t,type Locale} from './i18n';
 import {rememberWorldsReturn,takeWorldsReturn} from './worlds-return';
 type Data=Record<string,any>;
@@ -87,17 +89,21 @@ function shell(){
 }
 async function selectLanguage(next:Locale){
   if(next===locale)return;locale=next;localStorage.setItem('mw-language',locale);history.replaceState(null,'',localePath(location.pathname,locale)+location.hash);shell();
-  if(me){me.language=locale;await api('/me','PATCH',{name:me.name,theme:me.theme,language:locale});}await route();
+  if(me){me.language=locale;await api('/me','PATCH',{name:me.name,theme:me.theme,language:locale});}
+  if(room&&room.mode==='playlist-challenge'&&location.hash==='#raum/'+room.code){
+    document.title=tr('title.room');renderRoom();
+  }else await route();
 }
 function home(){
   main.innerHTML=`<section class="hero"><div><div class="eyebrow">${tr('home.kicker')}</div><h1>${tr('home.title')}</h1><p>${tr('home.text')}</p>${buttons(`<button class="primary" data-create>${tr('home.create')} <span>↗</span></button><button class="ghost" data-join>${tr('home.join')}</button>`)}<div class="micro">${tr('home.micro')}</div></div><div class="art" aria-hidden="true"><div class="art-label">MUSIC WORLDS — VOL. 01</div><div class="big-type">PRESS<br>PLAY.</div><div class="record"></div><span class="art-arrow">↗</span><div class="art-caption">${tr('home.artCaption')}</div></div></section>
     <div class="ticker"><span><b>01</b> &nbsp; ${tr('nav.play')}</span><span>✦</span><span><b>02</b> &nbsp; ${tr('nav.discover')}</span><span>✦</span><span><b>03</b> &nbsp; ${tr('nav.contribute')}</span><span>✦</span><span>${tr('home.ticker')}</span></div>
     <section><div class="section-head"><div><h2>${tr('home.next')}</h2><p>${tr('home.many')}</p></div><span class="pill">VOL. 01</span></div><article class="game-card"><div class="game-visual" aria-hidden="true"><div class="wave">${'<i></i>'.repeat(11)}</div><span>SONG BATTLE</span></div><div class="game-body"><span class="pill green">${tr('home.now')}</span><span class="pill">${tr('home.multi')}</span><h3>${tr('game.name')}</h3><p>${tr('home.gameText')}</p><div class="game-bottom"><small>${tr('home.point')}</small><button class="primary" data-create>${tr('home.start')}</button></div></div></article>
-    <article class="panel ranking-card"><h3>${tr('rank.name')}</h3><p>${tr('rank.description')}</p><button class="primary" data-create="blind-ranking">${tr('rank.start')}</button></article></section>
+    <article class="panel ranking-card"><h3>${tr('rank.name')}</h3><p>${tr('rank.description')}</p><button class="primary" data-create="blind-ranking">${tr('rank.start')}</button></article>
+    <article class="panel ranking-card"><h3>${tr('playlist.name')}</h3><p>${tr('playlist.description')}</p><button class="primary" data-create="playlist-challenge">${tr('playlist.start')}</button></article></section>
     <section><div class="section-head"><h2>${tr('home.easy')}</h2></div><div class="grid"><article class="panel"><div class="step">${tr('home.step1')}</div><h3>${tr('home.codeTitle')}</h3><p>${tr('home.codeText')}</p></article><article class="panel"><div class="step">${tr('home.step2')}</div><h3>${tr('home.knowledge')}</h3><p>${tr('home.answerText')}</p></article><article class="panel"><div class="step">${tr('home.step3')}</div><h3>${tr('home.sound')}</h3><p>${tr('home.contributeText')}</p><a class="button ghost small" href="#beitragen">${tr('home.contribute')}</a></article></div></section>`;
-  document.querySelectorAll<HTMLElement>('[data-create]').forEach(b=>b.onclick=()=>run(()=>create(b.dataset.create==='blind-ranking'?'blind-ranking':'song-battle')));document.querySelectorAll<HTMLElement>('[data-join]').forEach(b=>b.onclick=joinDialog);
+  document.querySelectorAll<HTMLElement>('[data-create]').forEach(b=>b.onclick=()=>run(()=>create(gameModes.find(mode=>mode===b.dataset.create)??gameModes[0])));document.querySelectorAll<HTMLElement>('[data-join]').forEach(b=>b.onclick=joinDialog);
 }
-async function create(mode:'song-battle'|'blind-ranking'){if(!await ensureMe())return;room=await api('/rooms','POST',{mode});localStorage.setItem('mw-room',room!.code);location.hash=`raum/${room!.code}`;}
+async function create(mode:GameMode){if(!await ensureMe())return;room=await api('/rooms','POST',{mode});localStorage.setItem('mw-room',room!.code);location.hash=`raum/${room!.code}`;}
 function joinDialog(){modal(tr('join.title'),`<p>${tr('join.text')}</p><form id="join-form"><label>${tr('join.code')}<input name="code" maxlength="8" minlength="8" pattern="[A-Za-z2-9]{8}" required placeholder="ABCD2345" autocapitalize="characters" autocomplete="off"></label><button class="primary">${tr('join.button')}</button></form>`);
   $('#join-form',dialog).onsubmit=e=>{e.preventDefault();const code=String(new FormData(e.target as HTMLFormElement).get('code')).trim().toUpperCase();dialog.close();location.hash=`raum/${code}`;};}
 function songDetail(song:Data){
@@ -180,6 +186,8 @@ async function profile(){
   const board=await api('/leaderboard'),s=me!.stats;
   const stats:[string,unknown][]=[[tr('profile.points'),formatNumber(locale,s.points)],[tr('profile.games'),formatNumber(locale,s.games)],[tr('profile.wins'),formatNumber(locale,s.wins)],[tr('battle.profilePoints'),formatNumber(locale,s.battlePoints)]];
   if(s.rankingGames)stats.push([tr('rank.profileGames'),formatNumber(locale,s.rankingGames)]);
+  if(s.playlistGames)stats.push([tr('playlist.profileGames'),formatNumber(locale,s.playlistGames)],
+    [tr('playlist.profilePoints'),formatNumber(locale,s.playlistPoints)]);
   if(s.quizRounds)stats.push([tr('profile.correct'),formatNumber(locale,s.quizPoints/s.quizRounds,{style:'percent',maximumFractionDigits:0})]);
   main.innerHTML=pageTitle(tr('profile.kicker'),tr('profile.hello',{name:esc(me!.name)}),tr('profile.text'))+`<div class="stats">${stats.map(([l,v])=>`<div class="panel"><div class="stat">${v}</div><p>${l}</p></div>`).join('')}</div><div class="split"><div class="panel"><h3>${tr('profile.board')}</h3>${board.players.length?board.players.map((p:Data,i:number)=>`<div class="leader"><span>${formatNumber(locale,i+1)}. &nbsp; ${esc(p.name)}<br><small>${formatNumber(locale,p.games)} ${tr(p.games===1?'profile.gameOne':'profile.gameMany')}</small></span><b>${formatNumber(locale,p.points)} ${tr(p.points===1?'profile.pointOne':'profile.pointMany')}</b></div>`).join(''):`<p>${tr('profile.first')}</p>`}</div><aside><form class="panel" id="profile-form"><h3>${tr('profile.settings')}</h3>${field(tr('session.name'),'name',me!.name,'required maxlength="40"')}<label>${tr('profile.appearance')}<select name="theme"><option value="dark">${tr('profile.dark')}</option><option value="light" ${me!.theme==='light'?'selected':''}>${tr('profile.light')}</option></select></label><label>${tr('profile.language')}<select name="language"><option value="de" ${locale==='de'?'selected':''}>Deutsch (DE)</option><option value="en" ${locale==='en'?'selected':''}>English (EN)</option></select></label><button class="primary">${tr('common.save')}</button></form><div class="panel"><h3>${tr('profile.achievements')}</h3>${me!.achievements.length?me!.achievements.map((a:string)=>`<span class="pill green">✦ ${tr(a==='first_session'?'achievement.first_session':'achievement.ten_titles')}</span>`).join(''):`<p>${tr('profile.noAchievement')}</p>`}</div><div class="info"><b>${tr('profile.hubTitle')}</b><br>${tr('profile.hubText')}</div><button id="logout" class="ghost danger">${tr('profile.logout')}</button></aside></div>`;
   $('#profile-form').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target as HTMLFormElement);void run(async()=>{const next=localeFrom(d.get('language'));if(next!==locale)await selectLanguage(next);me=await api('/me','PATCH',{name:d.get('name'),theme:d.get('theme'),language:next});await profile();notice(tr('profile.saved'));});};
@@ -221,13 +229,19 @@ async function action(action:string,extra:Data={}){
 function renderRoom(){
   if(!room||!me)return;
   const r=room,host=r.host===me.id,round=r.round,finished=r.phase==='finished';
-  if(r.mode==='song-battle'||r.mode==='blind-ranking'){
+  if(r.mode==='song-battle'||r.mode==='blind-ranking'||r.mode==='playlist-challenge'){
     const entryForm=main.querySelector<HTMLFormElement>('#battle-entry');
     const draft=entryForm?new FormData(entryForm):null;
     const focused=entryForm?.contains(document.activeElement)?(document.activeElement as HTMLInputElement).name:null;
     const number=(n:number)=>formatNumber(locale,n);
-    const content=r.mode==='song-battle'?battleContent(r as BattleRoom,host,tr,number):rankingContent(r as RankingRoom,host,tr,number,esc);
-    renderRoomShell(r,content,tr(r.mode==='song-battle'?'game.name':'rank.name'));
+    const playlistForm=main.querySelector<HTMLFormElement>('#playlist-ballot, #playlist-settings');
+    const playlistDraft=playlistForm?new FormData(playlistForm):null;
+    const playlistFocus=playlistForm?.contains(document.activeElement)?
+      (document.activeElement as HTMLInputElement|HTMLSelectElement).name:null;
+    const content=r.mode==='song-battle'?battleContent(r as BattleRoom,host,tr,number):
+      r.mode==='blind-ranking'?rankingContent(r as RankingRoom,host,tr,number,esc):
+      playlistContent(r as PlaylistRoom,host,tr,number,esc);
+    renderRoomShell(r,content,tr(r.mode==='song-battle'?'game.name':r.mode==='blind-ranking'?'rank.name':'playlist.name'));
     const form=main.querySelector<HTMLFormElement>('#battle-entry');
     if(form){
       const video=$<HTMLInputElement>('[name=video]',form),official=$<HTMLInputElement>('[name=official]',form);
@@ -244,10 +258,17 @@ function renderRoom(){
     const rankSettings=main.querySelector<HTMLFormElement>('#rank-settings');
     if(rankSettings&&host)rankSettings.onsubmit=e=>{e.preventDefault();const f=new FormData(rankSettings);
       void run(()=>action('settings',{rankSettings:{source:f.get('source'),count:Number(f.get('count')),seconds:Number(f.get('seconds'))}}));};
+    if(r.mode==='playlist-challenge')bindPlaylistForms(playlistDraft,playlistFocus);
     main.querySelectorAll<HTMLButtonElement>('[data-battle-action]').forEach(b=>b.onclick=()=>run(()=>action(b.dataset.battleAction!)));
     main.querySelectorAll<HTMLButtonElement>('[data-battle-answer]').forEach(b=>b.onclick=()=>run(()=>action('answer',{answer:b.dataset.battleAnswer})));
     main.querySelectorAll<HTMLButtonElement>('[data-battle-report]').forEach(b=>b.onclick=()=>{modal(tr('battle.reportTitle'),`<p>${tr('battle.reportText')}</p><button class="danger" id="confirm-link-report">${tr('report.send')}</button>`);
-      $('#confirm-link-report').onclick=()=>run(async()=>{await action('report-link',{answer:b.dataset.battleReport});dialog.close();notice(tr('report.thanks'));});});
+      $('#confirm-link-report').onclick=()=>run(async()=>{
+        if(!room||room.code!==r.code||room.match!==r.match||room.roundIndex!==r.roundIndex){
+          dialog.close();throw new Error(tr('error.staleRound'));
+        }
+        await action('report-link',{answer:b.dataset.battleReport,match:r.match,round:r.roundIndex});
+        dialog.close();notice(tr('battle.reportSaved'));
+      });});
     updateTimer();
     return;
   }
@@ -269,6 +290,43 @@ function renderRoom(){
   if(document.querySelector('#report-round'))$('#report-round').onclick=()=>reportDialog(round.solution.contributionId);
   updateTimer();
 }
+function bindPlaylistForms(draft:FormData|null,focus:string|null|undefined){
+  const form=main.querySelector<HTMLFormElement>('#playlist-ballot, #playlist-settings');
+  if(!form)return;
+  form.querySelectorAll<HTMLInputElement|HTMLSelectElement>('select[name], input[name]').forEach(field=>{
+    const value=draft?.get(field.name);
+    if(typeof value==='string'&&(!(field instanceof HTMLSelectElement)||Array.from(field.options).some(option=>option.value===value)))field.value=value;
+  });
+  if(form.id==='playlist-settings'){
+    const topic=$<HTMLSelectElement>('[name=topic]',form),custom=$<HTMLInputElement>('[name=custom]',form);
+    const toggle=()=>{
+      const active=topic.value==='custom';
+      $('#playlist-custom',form).hidden=!active;custom.disabled=!active;custom.required=active;
+    };
+    topic.onchange=toggle;toggle();
+    form.onsubmit=e=>{
+      e.preventDefault();const f=new FormData(form);
+      void run(async()=>{
+        if(await action('settings',{playlistSettings:{topic:topic.value,voting:f.get('voting'),seconds:Number(f.get('seconds')),
+          ...(custom.disabled?{}:{custom:custom.value})}}))notice(tr('playlist.settingsSaved'));
+      });
+    };
+  }else{
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const f=new FormData(form);
+      const picks=[f.get('choice-0'),f.get('choice-1'),f.get('choice-2')];
+      if(picks[2]&&!picks[1]){notice(tr('playlist.rankGap'));return;}
+      const ballot=picks.filter((value):value is string=>typeof value==='string'&&!!value);
+      void run(()=>action('answer',{ballot}));
+    };
+    $('#playlist-abstain',form).onclick=()=>run(()=>action('answer',{ballot:[]}));
+  }
+  if(focus){
+    const field=form.elements.namedItem(focus);
+    if(field instanceof HTMLElement)field.focus({preventScroll:true});
+  }
+}
 function renderRoomShell(r:Data,content:string,title:string){
   main.innerHTML=`<div class="room-head"><div><div class="eyebrow">${tr('room.private')}</div><h1>${title}</h1><span class="room-code">${esc(r.code)}</span></div><div class="actions"><button class="ghost small" id="invite">${tr('room.invite')}</button><button class="ghost small" id="leave">${tr('room.leave')}</button></div></div><div class="split"><section class="panel">${content}</section><aside class="panel"><div class="step">${tr('room.yourRound',{players:formatNumber(locale,r.players.length)})}</div><h3>${tr('room.together')}</h3>${playerList()}<p class="minor">${tr('room.persistence')}</p><p class="minor" id="connection">${tr('room.connected')}</p></aside></div>`;
   $('#invite').onclick=()=>run(async()=>{const link=location.origin+localePath('/',locale)+'#raum/'+r.code;try{await navigator.clipboard.writeText(link);notice(tr('room.inviteCopied'));}catch{modal(tr('room.inviteLink'),field(tr('room.copyLink'),'invite',link,'readonly'));}});
@@ -276,7 +334,7 @@ function renderRoomShell(r:Data,content:string,title:string){
 }
 function reportDialog(id:string){modal(tr('report.title'),`<form id="report-form"><label>${tr('report.question')}<textarea name="reason" required minlength="5" maxlength="1000" placeholder="${tr('report.placeholder')}"></textarea></label><button class="primary">${tr('report.send')}</button></form>`);$('#report-form').onsubmit=e=>{e.preventDefault();void run(async()=>{await api('/report','POST',{id,reason:new FormData(e.target as HTMLFormElement).get('reason')});dialog.close();notice(tr('report.thanks'));});};}
 function updateTimer(){
-  const element=document.querySelector('#timer'),deadline=room?.battle?.deadline??room?.ranking?.deadline??room?.round?.deadline;
+  const element=document.querySelector('#timer'),deadline=room?.battle?.deadline??room?.ranking?.deadline??room?.playlist?.deadline??room?.round?.deadline;
   if(element&&deadline)element.textContent=room?.phase==='voting'||room?.phase==='submitting'?
     tr('room.seconds',{count:formatNumber(locale,Math.max(0,Math.ceil((deadline-Date.now()-offset)/1000)))}):tr('room.resolved');
 }
@@ -307,7 +365,7 @@ async function moderation(){
   document.querySelectorAll<HTMLElement>('[data-resolve]').forEach(b=>b.onclick=()=>run(async()=>{await api('/admin/resolve','POST',{id:b.dataset.resolve},true);await moderation();}));
 }
 function rights(){main.innerHTML=pageTitle(tr('rights.kicker'),tr('rights.title'),tr('rights.subtitle'))+`<article class="privacy-copy"><h2>${tr('rights.playHeading')}</h2><p>${tr('rights.playText')}</p><h2>${tr('rights.lyricsHeading')}</h2><p>${tr('rights.lyricsText')}</p><h2>${tr('rights.externalHeading')}</h2><p>${tr('rights.externalText')}</p><h2>${tr('rights.dataHeading')}</h2><p>${tr('rights.dataText')}</p><h2>${tr('rights.deleteHeading')}</h2><p>${tr('rights.deleteText')}</p><h2>${tr('rights.sources')}</h2><p><a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube Terms of Service ↗</a><br><a href="https://musicbrainz.org/doc/About/Data_License" target="_blank" rel="noopener noreferrer">${tr('rights.musicbrainz')}</a><br><a href="https://www.gesetze-im-internet.de/urhg/__19a.html" target="_blank" rel="noopener noreferrer">UrhG § 19a ↗</a></p></article>`;}
-function rules(){main.innerHTML=pageTitle(tr('rules.pageKicker'),tr('rules.pageTitle'),tr('rules.pageText'))+`<div class="grid"><section class="panel"><div class="step">${tr('rules.prepareStep')}</div><h2>${tr('rules.prepareTitle')}</h2><p>${tr('rules.prepareText')}</p></section><section class="panel"><div class="step">${tr('rules.guessStep')}</div><h2>${tr('rules.guessTitle')}</h2><p>${tr('rules.guessText')}</p></section><section class="panel"><div class="step">${tr('rules.revealStep')}</div><h2>${tr('rules.revealTitle')}</h2><p>${tr('rules.revealText')}</p></section></div><section class="panel ranking-card"><h2>${tr('rank.name')}</h2><p>${tr('rank.publicRules')}</p></section><div class="info">${tr('rules.media')}</div><a href="${localePath('/',locale)}#spielen" class="button primary">${tr('rules.back')}</a>`;}
+function rules(){main.innerHTML=pageTitle(tr('rules.pageKicker'),tr('rules.pageTitle'),tr('rules.pageText'))+`<div class="grid"><section class="panel"><div class="step">${tr('rules.prepareStep')}</div><h2>${tr('rules.prepareTitle')}</h2><p>${tr('rules.prepareText')}</p></section><section class="panel"><div class="step">${tr('rules.guessStep')}</div><h2>${tr('rules.guessTitle')}</h2><p>${tr('rules.guessText')}</p></section><section class="panel"><div class="step">${tr('rules.revealStep')}</div><h2>${tr('rules.revealTitle')}</h2><p>${tr('rules.revealText')}</p></section></div><section class="panel ranking-card"><h2>${tr('rank.name')}</h2><p>${tr('rank.publicRules')}</p></section><section class="panel ranking-card"><h2>${tr('playlist.name')}</h2><p>${tr('playlist.publicRules')}</p></section><div class="info">${tr('rules.media')}</div><a href="${localePath('/',locale)}#spielen" class="button primary">${tr('rules.back')}</a>`;}
 async function route(){
   clearTimeout(poll);const generation=++routeGeneration,path=location.pathname,hash=decodeURIComponent(location.hash.slice(1)||(['/ueber','/en/about'].includes(path)?'rechte':['/spiele','/en/games'].includes(path)?'regeln':'spielen'));
   document.querySelector<HTMLMetaElement>('meta[name=robots]')!.content=landingIndexing&&['/','/en'].includes(path)&&hash==='spielen'?'index,follow':'noindex,nofollow';

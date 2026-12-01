@@ -22,3 +22,7 @@ button.catalog-row{width:100%;border:0;border-top:1px solid var(--line);border-r
 #battle-entry,#battle-settings,#rank-settings,.ranking-card{margin-block:1rem}
 .rank-slots{padding-inline-start:0;list-style:none}
 .rank-slots button{width:100%;white-space:normal}
+.playlist-topic,.playlist-candidate h3,.playlist-results li{overflow-wrap:anywhere}
+.playlist-results .pill{display:inline-flex}
+#playlist-settings,#playlist-ballot{margin-block:1rem}
+#playlist-settings select,#playlist-ballot select{min-width:0}

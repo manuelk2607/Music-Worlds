@@ -60,3 +60,26 @@ Quellen, geprüft am 29.11.2026:
 
 Die vorangehenden Abschnitte dokumentieren die Rechte- und Medienprüfung des
 historischen Titelquiz-Bestands.
+
+
+## Playlist Challenge – Themenrunde
+
+Die Regeln zur externen Wiedergabe und Bereinigung von Song Battle gelten auch
+für Playlist Challenge. Die Teilnehmer können je einen bestätigten offiziellen
+Video-Link während der Runde einreichen. Bei der Abstimmung erscheinen nur der
+eingereichte Titel und die direkte, kanonische YouTube-Adresse. Profilnamen
+erscheinen erst bei der Auflösung. Der Bericht blendet den Link für Meldende aus
+und informiert die Spielleitung, die den Lauf mitsamt Links abbrechen kann.
+Kenntnis von einem unzulässigen Upload erfordert eine Reaktion unabhängig von
+der automatischen Löschfrist.
+Die offiziellen [YouTube-Bedingungen](https://www.youtube.com/t/terms) und der
+[YouTube-Meldeweg](https://support.google.com/youtube/answer/2802027?hl=en-gb)
+wurden für diese externe Wiedergabe erneut geprüft.
+
+Video-IDs, einzelne Stimmzettel und Meldungen werden bei Abschluss oder Abbruch
+aus dem aktiven Zustand gelöscht. Der Zugriff erzwingt die 45-Minuten-Frist,
+der tägliche Bereinigungslauf entfernt verwaiste Referenzen. Themen, Songtitel,
+Einreicher und aggregierte Ergebnisse bleiben bis zur normalen Raumlöschung
+(24 Stunden) sichtbar. Dauerhafte Ergebnisse speichern den Modus, die
+Punktzahl, die Rundenanzahl und den Siegstatus. Ein Wiederherstellungsstand
+der Datenbank kann eine frühere Momentaufnahme enthalten.
