@@ -28,7 +28,17 @@ und Worker-Build bestanden. Chromium prüfte Deutsch auf Desktop und Englisch
 bei 320 px mit Touch und drei unabhängigen Sitzungen. Beide Abstimmungs-
 varianten, Thema und Einreichung, Eingabefehler, privater Stimmzettel nach
 Reload, Sprachwechsel mit offenem Formular, Linkmeldung, Gleichstand und
-Profilanzeige bestanden. Produktionslauf ausstehend.
+Profilanzeige bestanden. [Erster Produktionslauf](https://github.com/manuelk2607/Music-Worlds/actions/runs/46725611314)
+mit Datenbankprüfung, Worlds-Anmeldung und Migration 011 bestanden.
+Die automatische Rückkehr auf `2ffbe22` griff, weil beim Smoke einzelne
+lokalisierte Seiten noch vom vorherigen Release kamen. Der erneute
+Smoke wartet pro Seite auf den erwarteten Worker und überprüft die
+bereitgestellten JavaScript- und CSS-Dateien gegen den Build. Eine Simulation
+mit alten Antworten auf allen zehn öffentlichen Pfaden bestätigte die
+Wiederholungslogik. Drei neue Integrationsprüfungen bestätigen die
+Release-Kennung an HTML, Sitemap und robots.txt (169 Assertions insgesamt).
+Die Development-Abhängigkeiten `minimatch` und `ws` erhielten ihre
+Sicherheitsupdates. Das anschließende Audit meldete keine Befunde.
 Danach folgt Music Timeline.
 
 ## Acht neue Musikspiele – Paket 2: Blind Ranking

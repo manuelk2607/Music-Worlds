@@ -485,7 +485,10 @@ export default {
       else if(path.startsWith('/api/'))r=await api(req,env);
       else if(path==='/robots.txt')r=new Response(indexing?`User-agent: *\nAllow: /$\nAllow: /en$\nDisallow: /api/\nSitemap: ${env.SITE_ORIGIN}/sitemap.xml\n`:'User-agent: *\nDisallow: /\n',{headers:{'Content-Type':'text/plain; charset=utf-8'}});
       else if(path==='/sitemap.xml')r=new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${indexing?`<url><loc>${env.SITE_ORIGIN}/</loc><xhtml:link rel="alternate" hreflang="de" href="${env.SITE_ORIGIN}/"/><xhtml:link rel="alternate" hreflang="en" href="${env.SITE_ORIGIN}/en"/></url><url><loc>${env.SITE_ORIGIN}/en</loc><xhtml:link rel="alternate" hreflang="de" href="${env.SITE_ORIGIN}/"/><xhtml:link rel="alternate" hreflang="en" href="${env.SITE_ORIGIN}/en"/></url>`:''}</urlset>`,{headers:{'Content-Type':'application/xml'}});
-      else if(publicPages[path]){const template=await (await env.ASSETS.fetch(new Request(new URL('/',req.url),{method:'GET',headers:req.headers}))).text();r=new Response(seoHTML(template,path,env.SITE_ORIGIN,indexing),{headers:{'Content-Type':'text/html; charset=utf-8'}});}
+      else if(publicPages[path]){
+        const template=await (await env.ASSETS.fetch(new Request(new URL('/',req.url),{method:'GET',headers:req.headers}))).text();
+        r=new Response(seoHTML(template,path,env.SITE_ORIGIN,indexing),{headers:{'Content-Type':'text/html; charset=utf-8'}});
+      }
       else r=await env.ASSETS.fetch(req);
     }
     catch(e){
@@ -498,6 +501,8 @@ export default {
       else{console.error('Music-Worlds request failed',e instanceof Error?e.name:'unknown');r=json({error:t(requestLocale,'error.request')},500);}
     }
     const headers=new Headers(r.headers);for(const [k,v]of Object.entries(security))headers.set(k,v);
+    if(env.APP_COMMIT&&(Object.hasOwn(publicPages,path)||path==='/robots.txt'||path==='/sitemap.xml'))
+      headers.set('X-Music-Worlds-Release',env.APP_COMMIT);
     if(signIn&&r.status>=400)headers.set('Referrer-Policy','no-referrer');
     if(indexablePage(path,indexing))headers.set('X-Robots-Tag','index, follow');
     return new Response(r.body,{status:r.status,headers});

@@ -243,6 +243,11 @@ try{
   const privateFile=await worker.fetch(new Request(origin+'/api/media/'+asset.id,{headers:{Cookie:c.cookie}}),env);
   eq(privateFile.status,200);assert.match(privateFile.headers.get('Content-Disposition')||'',/^attachment/);checks++;
   const unsafe=await worker.fetch(new Request(origin+'/api/media?purpose=evidence',{method:'POST',headers:{Origin:origin,Cookie:c.cookie,'Content-Type':'text/html'},body:'<script>not a PDF</script>'}),env);eq(unsafe.status,415);
+  const released={...env,APP_COMMIT:'integration-release'};
+  for(const path of ['/en/games','/robots.txt','/sitemap.xml']){
+    const response=await worker.fetch(new Request(origin+path),released);
+    eq(response.headers.get('X-Music-Worlds-Release'),released.APP_COMMIT);
+  }
   const seo=await worker.fetch(new Request(origin+'/en/games'),env);eq(seo.status,200);const seoHTML=await seo.text();assert.match(seoHTML,/rel="canonical"/);assert.match(seoHTML,/<html lang="en"/);assert.match(seoHTML,/hreflang="de"/);checks+=3;
   eq((await request(c,'/me','DELETE',{confirm:'DELETE'})).status,200);eq((await request(c,'/me')).status,401);
   eq(objects.size,0);

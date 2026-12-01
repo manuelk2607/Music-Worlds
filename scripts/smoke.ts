@@ -1,11 +1,30 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {get} from 'node:https';
 import {setTimeout as delay} from 'node:timers/promises';
 const origin=process.env.SMOKE_ORIGIN||'https://music-worlds.maki26.workers.dev';
 const expectedCommit=process.env.EXPECTED_COMMIT||process.env.GITHUB_SHA;
 const healthUrl=new URL('/api/health',origin);
 if(expectedCommit)healthUrl.searchParams.set('release',expectedCommit);
-const deadline=Date.now()+45_000;
+const deadline=Date.now()+120_000;
+const pages=['/','/spiele','/ueber','/en','/en/games','/en/about'];
+const renderedPaths=[...pages,'/sitemap.xml','/robots.txt'];
+const assets=['/app.js','/style.css'];
+const expectedAssets=new Map(expectedCommit?await Promise.all(assets.map(async path=>
+  [path,await readFile(new URL('../public'+path,import.meta.url),'utf8')] as const)) : []);
+async function releasedPage(path:string){
+  while(true){
+    const response=await fetch(origin+path,{signal:AbortSignal.timeout(8000)});
+    const content=await response.text();
+    const expected=expectedAssets.get(path);
+    const ready=response.status===200&&(!expectedCommit||(renderedPaths.includes(path)
+      ?response.headers.get('X-Music-Worlds-Release')===expectedCommit
+      :expected===undefined||content===expected));
+    if(ready)return {response,content};
+    assert.ok(expectedCommit&&Date.now()<deadline,`${path} did not reach release ${expectedCommit??'(current)'} (HTTP ${response.status})`);
+    await delay(2000);
+  }
+}
 async function readHealth(){
   const response=await fetch(healthUrl,{signal:AbortSignal.timeout(5000)});
   assert.equal(response.status,200);
@@ -18,9 +37,9 @@ while(expectedCommit&&health.commit!==expectedCommit&&Date.now()<deadline){
 }
 if(expectedCommit)assert.equal(health.commit,expectedCommit);
 assert.equal(health.ok,true);assert.equal(health.database,true);
-for(const path of ['/','/spiele','/ueber','/en','/en/games','/en/about','/sitemap.xml','/robots.txt','/app.js','/style.css']){
-  const r=await fetch(origin+path);assert.equal(r.status,200,path);const content=await r.text();
-  if(['/','/spiele','/ueber','/en','/en/games','/en/about'].includes(path)){assert.match(content,/rel="canonical"/);assert.match(content,/application\/ld\+json/);assert.match(content,/Music-Worlds/);assert.match(content,/hreflang="de"/);assert.match(content,/hreflang="en"/);
+for(const path of [...renderedPaths,...assets]){
+  const {response:r,content}=await releasedPage(path);
+  if(pages.includes(path)){assert.match(content,/rel="canonical"/);assert.match(content,/application\/ld\+json/);assert.match(content,/Music-Worlds/);assert.match(content,/hreflang="de"/);assert.match(content,/hreflang="en"/);
     const landing=['/','/en'].includes(path);assert.equal(/<meta name="robots" content="([^"]+)"/.exec(content)?.[1],landing?'index,follow':'noindex,nofollow');
     if(!['/ueber','/en/about'].includes(path)){assert.match(content,/Song Battle/);assert.match(content,/Blind Ranking/);assert.match(content,/Playlist Challenge/);assert.doesNotMatch(content,/Errate das Lied|Guess the Song/);}
     assert.equal(r.headers.get('X-Robots-Tag'),landing?'index, follow':'noindex, nofollow');assert.match(content,new RegExp(`<html lang="${path.startsWith('/en')?'en':'de'}"`));}
