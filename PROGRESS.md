@@ -17,10 +17,19 @@ Migration 010 ergänzt die Spieldefinition.
 35 Unit-Tests, Typprüfung, Lint, Worker-Build und 125 isolierte Datenbankprüfungen
 bestanden. Das Chromium-Spiel mit zwei unabhängigen Sitzungen (DE Desktop
 und EN Touch bei 320 px) verifizierte verdeckte und nach Reload gesperrte
-Ränge sowie die gemeinsame Auflösung. Der erste Produktionslauf stoppte
+Ränge sowie die gemeinsame Auflösung. Der mobile EN-Solotest prüfte zusätzlich
+drei eigene Links, Melden und Bereinigung. Der erste Produktionslauf stoppte
 beim Audit vor dem Upload. Die indirekte ESLint-Abhängigkeit `cross-spawn`
-wurde gezielt auf 7.1.2 aktualisiert. Der erneute Produktionslauf steht aus.
-Danach folgt Playlist Challenge in der festgelegten Reihenfolge.
+wurde gezielt auf 7.1.2 aktualisiert, danach meldete das Audit keine Befunde.
+
+Produktion: Anwendung `7561a5c`, Release `2ffbe22`, Worker
+`ee1a8fb6-6911-4fc3-936d-8598069e30bd`.
+[Release-Prüfung](https://github.com/manuelk2607/Music-Worlds/actions/runs/46603977047)
+mit Migration 010, Worlds-Anmeldung in QA und produktivem Smoke bestanden.
+Der produktive Gesundheitscheck bestätigt den Release und aktives Worlds-SSO.
+
+Nächstes Paket ist Playlist Challenge mit Themenwahl, verdeckten Einreichungen,
+Favoritenwahl und Ranking.
 
 ## Acht neue Musikspiele – Paket 1: Song Battle
 
