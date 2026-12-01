@@ -1,6 +1,6 @@
 import { AppError } from '../domain';
-import { youtube } from '../urls';
 import { fail, roomSummary, shuffle, type Action, type Room } from './game';
+import { submittedVideo, watchURL } from './room-video';
 
 const expiry = 45 * 60_000;
 const submissionTime = 120_000;
@@ -123,9 +123,7 @@ export function actBattle(r: Room,id: string,a: BattleAction,now=Date.now()) {
   if (a.action === 'submit') {
     fail(r.phase === 'submitting' && now < b.deadline,'battle.submissionsClosed');
     fail(b.entries.length < maximum(b) && b.entries.filter(entry => entry.owner === id).length < 4,'battle.entryLimit');
-    fail(a.official,'battle.officialRequired',400);
-    let video: string;
-    try { video = youtube(a.video ?? '').id; } catch { throw new AppError(400,'error.youtubeUrl'); }
+    const video=submittedVideo(a.video,a.official);
     fail(!b.entries.some(entry => entry.video === video),'battle.duplicateVideo');
     b.entries.push({ number:1+Math.max(0,...b.entries.map(entry => entry.number)),video,owner:id });
     if (b.entries.length === maximum(b)) seedBracket(r,b,now);
@@ -198,7 +196,7 @@ export function battleView(r: Room,id: string,now=Date.now()){
       const entry = b.entries.find(entry => entry.number === number);
       if (!entry || now >= b.expires) return [];
       const reported = b.reports[number]?.includes(id) ?? false;
-      return [{number,url:reported ? null : 'https://www.youtube.com/watch?v='+entry.video,reported,
+      return [{number,url:reported ? null : watchURL(entry.video),reported,
         needsReview:id === r.host && (b.reports[number]?.length ?? 0) > 0}];
     }),
     voted:Object.keys(b.votes).length,myVote:b.votes[id],

@@ -111,6 +111,34 @@ try{
   await worker.scheduled({},env);
   const expired=(await sql`SELECT state,version FROM rooms WHERE code=${code}`)[0];
   eq(expired.state.phase,'aborted');eq(expired.state.battle.entries,[]);eq(expired.state.version,expired.version);
+  const ranking=(await request(a,'/rooms','POST',{mode:'blind-ranking'})).body;
+  const rankPath='/rooms/'+ranking.code;
+  eq(ranking.mode,'blind-ranking');eq(ranking.ranking.settings.count,5);
+  let rankRoom=(await request(b,rankPath+'/join','POST',{})).body;
+  const rankAct=async(client:Client,command:string,extra:Record<string,unknown>={})=>{
+    const response=await request(client,rankPath+'/action','POST',{version:rankRoom.version,match:rankRoom.match,
+      round:rankRoom.roundIndex,action:command,...extra});
+    eq(response.status,200);rankRoom=response.body;
+  };
+  await rankAct(a,'settings',{rankSettings:{count:3,seconds:60,source:'catalog'}});
+  await rankAct(a,'start');eq(rankRoom.ranking.tracks.length,1);
+  await rankAct(a,'answer',{answer:'2'});
+  eq((await request(a,rankPath)).body.ranking.own[0],2);
+  eq((await request(b,rankPath)).body.ranking.own,{});
+  await rankAct(b,'answer',{answer:'1'});
+  await rankAct(a,'answer',{answer:'3'});await rankAct(b,'answer',{answer:'2'});
+  await rankAct(a,'answer',{answer:'1'});await rankAct(b,'answer',{answer:'3'});
+  eq(rankRoom.phase,'finished');
+  eq(rankRoom.ranking.comparisons.map((s:any)=>s.spread),[1,1,2]);
+  eq((await request(a,'/me')).body.stats.rankingGames,1);
+  await rankAct(a,'rematch');
+  await rankAct(a,'settings',{rankSettings:{count:3,seconds:60,source:'links'}});
+  await rankAct(a,'start');
+  await rankAct(b,'submit',{title:'Temporary ranking test',video:'https://youtu.be/55555555555',official:true});
+  await sql`UPDATE rooms SET state=jsonb_set(state,'{ranking,expires}','0'::jsonb) WHERE code=${ranking.code}`;
+  await worker.scheduled({},env);
+  const expiredRanking=(await sql`SELECT state,version FROM rooms WHERE code=${ranking.code}`)[0];
+  eq(expiredRanking.state.phase,'aborted');eq(expiredRanking.state.ranking.tracks,[]);eq(expiredRanking.state.version,expiredRanking.version);
   const legacy=await newClient('Legacy fixture'),oldId=crypto.randomUUID(),oldInput=seedContributions[0];
   try{
     await sql`INSERT INTO contributions (id,author_id,body,fingerprint) VALUES(${oldId},${legacy.id},${JSON.stringify(oldInput)}::jsonb,${crypto.randomUUID()})`;

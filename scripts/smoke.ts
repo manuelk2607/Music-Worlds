@@ -22,7 +22,7 @@ for(const path of ['/','/spiele','/ueber','/en','/en/games','/en/about','/sitema
   const r=await fetch(origin+path);assert.equal(r.status,200,path);const content=await r.text();
   if(['/','/spiele','/ueber','/en','/en/games','/en/about'].includes(path)){assert.match(content,/rel="canonical"/);assert.match(content,/application\/ld\+json/);assert.match(content,/Music-Worlds/);assert.match(content,/hreflang="de"/);assert.match(content,/hreflang="en"/);
     const landing=['/','/en'].includes(path);assert.equal(/<meta name="robots" content="([^"]+)"/.exec(content)?.[1],landing?'index,follow':'noindex,nofollow');
-    if(!['/ueber','/en/about'].includes(path)){assert.match(content,/Song Battle/);assert.doesNotMatch(content,/Errate das Lied|Guess the Song/);}
+    if(!['/ueber','/en/about'].includes(path)){assert.match(content,/Song Battle/);assert.match(content,/Blind Ranking/);assert.doesNotMatch(content,/Errate das Lied|Guess the Song/);}
     assert.equal(r.headers.get('X-Robots-Tag'),landing?'index, follow':'noindex, nofollow');assert.match(content,new RegExp(`<html lang="${path.startsWith('/en')?'en':'de'}"`));}
   if(path==='/sitemap.xml')assert.equal((content.match(/<url>/g)||[]).length,2);
   console.log(`${path}: 200`);

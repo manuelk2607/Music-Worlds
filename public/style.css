@@ -19,4 +19,6 @@ button.catalog-row{width:100%;border:0;border-top:1px solid var(--line);border-r
 .battle-choice button,.battle-choice .button{white-space:normal;text-align:center;justify-content:center}
 .battle-results{display:grid;gap:.75rem;padding-inline-start:1.5rem}
 .battle-results span{display:block}
-#battle-entry,#battle-settings{margin-block:1rem}
+#battle-entry,#battle-settings,#rank-settings,.ranking-card{margin-block:1rem}
+.rank-slots{padding-inline-start:0;list-style:none}
+.rank-slots button{width:100%;white-space:normal}

@@ -1,5 +1,25 @@
 # Music-Worlds — Fortschritt
 
+## Acht neue Musikspiele – Paket 2: Blind Ranking
+
+Stand 01.12.2026. Solo und im Mehrspielerraum spielbar mit drei bis acht
+Songs, standardmäßig fünf. Der Server liefert jeweils einen neuen Song,
+sperrt einmal belegte Plätze und hält die Entscheidungen anderer Spieler
+bis zum Ergebnis privat. Die Auflösung zeigt pro Spieler eine Rangliste
+und pro Song die Unterschiede. Worlds-Profile speichern abgeschlossene
+Ranking-Spiele, ohne subjektive Platzierungen als Wettkampfpunkte zu zählen.
+
+Zur Wahl stehen der geprüfte Musikkatalog mit optionaler YouTube-Suche
+oder eigene bestätigte YouTube-Links mit direkter Wiedergabe auf YouTube.
+Meldungen und Bereinigung verwenden dieselben Regeln wie Song Battle.
+Migration 010 ergänzt die Spieldefinition.
+
+35 Unit-Tests, Typprüfung, Lint, Worker-Build und 125 isolierte Datenbankprüfungen
+bestanden. Das Chromium-Spiel mit zwei unabhängigen Sitzungen (DE Desktop
+und EN Touch bei 320 px) verifizierte verdeckte und nach Reload gesperrte
+Ränge sowie die gemeinsame Auflösung. Der Produktionslauf steht aus.
+Danach folgt Playlist Challenge in der festgelegten Reihenfolge.
+
 ## Acht neue Musikspiele – Paket 1: Song Battle
 
 Stand 29.11.2026. Ausgangspunkt `9074095` mit produktivem Worlds-Login.

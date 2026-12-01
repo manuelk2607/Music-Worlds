@@ -6,6 +6,8 @@ Vier Bereiche: **Spielen**, **Entdecken**, **Beitragen**, **Profil**. **Song Bat
 
 Die frühere Titelquiz-Auswahl wurde eingestellt. Existierende Beiträge bleiben in der Autoransicht verfügbar und können zurückgezogen werden. Bereits gestartete Alträume können ihre Runde abschließen. [Hinweise zu Links, Aufbewahrung und Moderation](docs/RIGHTS.md)
 
+**Blind Ranking** läuft solo oder gemeinsam mit drei bis acht Songs, standardmäßig fünf. Jede vergebene Position bleibt gesperrt. Der nächste Song wird erst nach Abschluss des aktuellen Schritts sichtbar. Die persönlichen Ranglisten erscheinen gemeinsam am Ende. Die Katalogvariante bietet eine externe YouTube-Suche. Bei einer Runde mit eigenen offiziellen Links öffnen sich die eingereichten Videos direkt auf YouTube. Die Links werden wie bei Song Battle bereinigt.
+
 ## Architektur
 
 TypeScript-Worker mit Static Assets, kleiner Browserclient ohne Frameworklaufzeit und eigener Neon-PostgreSQL-Datenbank. Sprachwelten-Konzepte und der lokal vorbereitete portable Quizkern wurden gezielt adaptiert; keine laufende Abhängigkeit von Sprachwelten oder Hub. SQL ist parametrisiert. Räume verwenden atomare Versionsvergleiche; Ergebnisse werden nur beim erfolgreichen Abschluss einmal gespeichert. Anwesenheit liegt getrennt vom Spielzustand. Private Rechtebelege gelangen nicht in öffentliche Projektionen.
