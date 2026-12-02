@@ -5,11 +5,12 @@ import type {Battle} from './song-battle';
 import type {Ranking} from './blind-ranking';
 import type {Playlist} from './playlist-challenge';
 import type {Comparisons} from './higher-or-lower';
+import type {Detective} from './genre-detective';
 import type {Timeline} from './music-timeline';
 
 export type Player={id:string;name:string;score:number;joined:number};
 type Round={task:Task;choices:{id:string;text:string}[];correctId:string;answers:Record<string,string>;deadline:number};
-export type Room={code:string;version:number;host:string;players:Player[];phase:'lobby'|'submitting'|'voting'|'reveal'|'finished'|'aborted';match:string;battle?:Battle;ranking?:Ranking;playlist?:Playlist;timeline?:Timeline;comparisons?:Comparisons;
+export type Room={code:string;version:number;host:string;players:Player[];phase:'lobby'|'submitting'|'voting'|'reveal'|'finished'|'aborted';match:string;battle?:Battle;ranking?:Ranking;playlist?:Playlist;timeline?:Timeline;comparisons?:Comparisons;detective?:Detective;
   settings:{rounds:number;seconds:number;answerType:'choice'|'text';category:string}; deck:Task[];roundIndex:number;round?:Round;
   played:string[];history:{match:string;scores:Player[]}[];expires:number};
 export const fail=(ok:unknown,key:MessageKey,status=409,values:Record<string,string|number>={})=>{if(!ok)throw new AppError(status,key,values);};

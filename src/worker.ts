@@ -7,6 +7,8 @@ import { actRanking, enableRanking, rankingView, tickRanking, type RankTrack } f
 import { actPlaylist, enablePlaylist, playlistView, tickPlaylist } from './core/playlist-challenge';
 import { actTimeline, enableTimeline, timelineView, tickTimeline } from './core/music-timeline';
 import { actComparisons, comparisonsView, enableComparisons, tickComparisons } from './core/higher-or-lower';
+import { actDetective, detectiveView, enableDetective, revealedGenreCard, tickDetective } from './core/genre-detective';
+import { genreTypes, type GenreId } from './core/genre-options';
 import { gameModes, playlistTopics, scoredDifficulty, timelinePeriods } from './core/game-options';
 import { publicPages,seoHTML,indexablePage } from './seo';
 import { validateUpload,type PrivateStorage,type MediaPurpose } from './media';
@@ -132,7 +134,7 @@ async function loadRoom(db:DB,code:string){
   must(rows[0],'error.roomMissing',404);return rows[0].state as Room;
 }
 const roomMode=(room:Room)=>room.battle?'song-battle':room.ranking?'blind-ranking':room.playlist?'playlist-challenge':
-  room.timeline?'music-timeline':room.comparisons?'higher-or-lower':'guess-song';
+  room.timeline?'music-timeline':room.comparisons?'higher-or-lower':room.detective?'genre-detective':'guess-song';
 async function saveRoom(db:DB,r:Room,old:number){
   r.version=old+1;
   const state=JSON.stringify(r);
@@ -140,10 +142,10 @@ async function saveRoom(db:DB,r:Room,old:number){
   // A result can only be recorded in the transaction that wins the room CAS.
   const top=Math.max(...r.players.map(p=>p.score));
   const mode=roomMode(r);
-  const rounds=r.battle?.outcomes.length??r.ranking?.tracks.length??r.timeline?.outcomes.length??r.comparisons?.outcomes.length??(r.playlist?1:r.deck.length);
+  const rounds=r.battle?.outcomes.length??r.ranking?.tracks.length??r.timeline?.outcomes.length??r.comparisons?.outcomes.length??r.detective?.outcomes.length??(r.playlist?1:r.deck.length);
   if(r.phase==='finished')for(const p of r.players){
     const won=r.playlist?r.playlist.results.some(entry=>entry.owner.id===p.id&&entry.winner):
-      !r.ranking&&p.score===top&&(!(r.battle||r.timeline||r.comparisons)||top>0);
+      !r.ranking&&p.score===top&&(!(r.battle||r.timeline||r.comparisons||r.detective)||top>0);
     q.push(db`INSERT INTO results(match_id,profile_id,score,rounds,won,mode)
     SELECT ${r.match},${p.id},${p.score},${rounds},${won},${mode}
     WHERE EXISTS(SELECT 1 FROM rooms WHERE code=${r.code} AND version=${r.version} AND state=${state}::jsonb AND expires_at>now())
@@ -164,7 +166,7 @@ async function currentRoom(db:DB,code:string,actor:string){
     // Revoked/expired content must disappear even from saved snapshots and future cards.
     if(r.deck.length){const allowed=new Map((await published(db,r.deck.map(t=>t.id))).map(t=>[t.id,t.revision]));
       if(r.deck.some(t=>allowed.get(t.id)!==t.revision)){r.phase='lobby';r.round=undefined;r.deck=[];r.roundIndex=-1;changed=true;}}
-    changed=(r.battle?tickBattle(r):r.ranking?tickRanking(r):r.playlist?tickPlaylist(r):r.timeline?tickTimeline(r):r.comparisons?tickComparisons(r):tick(r))||changed;
+    changed=(r.battle?tickBattle(r):r.ranking?tickRanking(r):r.playlist?tickPlaylist(r):r.timeline?tickTimeline(r):r.comparisons?tickComparisons(r):r.detective?tickDetective(r):tick(r))||changed;
     if(!changed)return r;
     try{await saveRoom(db,r,r.version);return r;}catch(e){if(!(e instanceof AppError)||e.status!==409||n===2)throw e;}
   }throw new AppError(409,'error.reloadRoom');
@@ -175,6 +177,7 @@ const roomView=(r:Room,id:string)=>{
   if(r.playlist)return playlistView(r,id);
   if(r.timeline)return timelineView(r,id);
   if(r.comparisons)return comparisonsView(r,id);
+  if(r.detective)return detectiveView(r,id);
   const legacy=view(r,id);
   return {...legacy,round:legacy.round?{...legacy.round,media:null}:null,mode:'legacy' as const};
 };
@@ -310,6 +313,7 @@ async function api(req:Request,env:Env){
       COALESCE(SUM(score) FILTER(WHERE mode='playlist-challenge'),0)::int "playlistPoints",
       COUNT(*) FILTER(WHERE mode='music-timeline')::int "timelineGames",COALESCE(SUM(score) FILTER(WHERE mode='music-timeline'),0)::int "timelinePoints",
       COUNT(*) FILTER(WHERE mode='higher-or-lower')::int "comparisonGames",COALESCE(SUM(score) FILTER(WHERE mode='higher-or-lower'),0)::int "comparisonPoints",
+      COUNT(*) FILTER(WHERE mode='genre-detective')::int "genreGames",COALESCE(SUM(score) FILTER(WHERE mode='genre-detective'),0)::int "genrePoints",
       COALESCE(SUM(score) FILTER(WHERE mode='guess-song'),0)::int "quizPoints",COALESCE(SUM(rounds) FILTER(WHERE mode='guess-song'),0)::int "quizRounds"
       FROM results WHERE profile_id=${me.id}`;
     return json({...me,stats:stats[0],hub:{enabled:hubConfigured(env),url:env.HUB_ORIGIN},achievements:[...(stats[0].games?['first_session']:[]),...(stats[0].points>=10?['ten_titles']:[])]});
@@ -372,7 +376,8 @@ async function api(req:Request,env:Env){
     return json({ok:true},201);
   }
   if(path==='/api/admin'&&method==='GET'){
-    await isAdmin(req,env);return json({contributions:await db`SELECT c.id,c.body,c.status,c.review,c.revision,p.name author FROM contributions c LEFT JOIN profiles p ON p.id=c.author_id WHERE c.status IN ('pending','blocked') OR c.id IN(SELECT contribution_id FROM reports WHERE status='open') ORDER BY c.updated_at LIMIT 100`,reports:await db`SELECT id,contribution_id,reason,created_at FROM reports WHERE status='open' ORDER BY created_at LIMIT 100`});
+    await isAdmin(req,env);return json({contributions:await db`SELECT c.id,c.body,c.status,c.review,c.revision,p.name author FROM contributions c LEFT JOIN profiles p ON p.id=c.author_id WHERE c.status IN ('pending','blocked') OR c.id IN(SELECT contribution_id FROM reports WHERE status='open') ORDER BY c.updated_at LIMIT 100`,reports:await db`SELECT id,contribution_id,reason,created_at FROM reports WHERE status='open' ORDER BY created_at LIMIT 100`,
+      genreReports:await db`SELECT id,subject,reason,created_at FROM genre_reports WHERE status='open' ORDER BY created_at LIMIT 100`});
   }
   if(path==='/api/admin/review'&&method==='POST'){
     await isAdmin(req,env);
@@ -398,7 +403,11 @@ async function api(req:Request,env:Env){
     return json({ok:true,revision:input.revision+1});
   }
   if(path==='/api/admin/resolve'&&method==='POST'){
-    await isAdmin(req,env);const i=z.object({id:z.string().uuid()}).parse(await body(req));await db`UPDATE reports SET status='resolved' WHERE id=${i.id}`;return json({ok:true});
+    await isAdmin(req,env);
+    const i=z.object({id:z.string().uuid(),kind:z.enum(['contribution','genre']).optional()}).parse(await body(req));
+    if(i.kind==='genre')await db`UPDATE genre_reports SET status='resolved' WHERE id=${i.id}`;
+    else await db`UPDATE reports SET status='resolved' WHERE id=${i.id}`;
+    return json({ok:true});
   }
   if(path==='/api/rooms'&&method==='POST'){
     const {mode}=z.object({mode:z.enum(gameModes).default('song-battle')}).strict().parse(await body(req));
@@ -409,11 +418,12 @@ async function api(req:Request,env:Env){
     else if(mode==='blind-ranking')enableRanking(r);
     else if(mode==='playlist-challenge')enablePlaylist(r);
     else if(mode==='music-timeline')enableTimeline(r);
-    else enableComparisons(r);
+    else if(mode==='higher-or-lower')enableComparisons(r);
+    else enableDetective(r);
     await db.transaction([db`INSERT INTO rooms(code,version,state,expires_at) VALUES (${code},1,${JSON.stringify(r)}::jsonb,${new Date(r.expires).toISOString()})`,db`INSERT INTO room_presence(room_code,profile_id) VALUES (${code},${me.id})`]);
     return json(roomView(r,me.id),201);
   }
-  const roomPath=/^\/api\/rooms\/([A-Z2-9]{8})(?:\/(join|action))?$/.exec(path);
+  const roomPath=/^\/api\/rooms\/([A-Z2-9]{8})(?:\/(join|action|genre-report))?$/.exec(path);
   if(roomPath){
     const [,code,endpoint]=roomPath;
     const r=await currentRoom(db,code,me.id);
@@ -422,6 +432,17 @@ async function api(req:Request,env:Env){
       must(roomMode(r)!=='guess-song'||r.players.some(p=>p.id===me.id),'battle.legacyClosed',409);
       await limit(db,`join:${me.id}`,30);const version=r.version;join(r,me.id,me.name);await saveRoom(db,r,version);
       await db`INSERT INTO room_presence(room_code,profile_id) VALUES (${code},${me.id}) ON CONFLICT(room_code,profile_id) DO UPDATE SET last_seen_at=now()`;return json(roomView(r,me.id));
+    }
+    if(method==='POST'&&endpoint==='genre-report'){
+      await limit(db,`report:${me.id}`,10,3600);
+      const input=z.object({card:z.string().max(50),reason:z.string().trim().min(5).max(500)}).strict().parse(await body(req));
+      const card=revealedGenreCard(r,me.id,input.card);
+      must(!/(?:https?:\/\/|www\.|youtu(?:be\.com|\.be)\/)/i.test(input.reason),'genre.reportNoLinks',400);
+      const subject=card.song?card.song+' · '+card.artist:card.artist;
+      await db`INSERT INTO genre_reports(id,card_id,subject,reporter_id,reason)
+        VALUES (${crypto.randomUUID()},${card.id},${subject},${me.id},${input.reason})
+        ON CONFLICT(card_id,reporter_id) DO NOTHING`;
+      return json({ok:true},201);
     }
     if(method==='POST'&&endpoint==='action'){
       const input=z.object({version:z.number().int().positive(),action:z.string().max(20),
@@ -433,6 +454,8 @@ async function api(req:Request,env:Env){
           seconds:z.number(),voting:z.enum(['favorite','ranked'])}).optional(),
         ballot:z.array(z.string().uuid()).max(3).optional(),
         comparisonSettings:z.object({difficulty:z.enum(scoredDifficulty),rounds:z.number()}).optional(),
+        genreSettings:z.object({difficulty:z.enum(scoredDifficulty),rounds:z.number()}).optional(),
+        genres:z.array(z.enum(Object.keys(genreTypes) as [GenreId,...GenreId[]])).max(12).optional(),
         timelineSettings:z.object({period:z.enum(timelinePeriods),difficulty:z.enum(scoredDifficulty),rounds:z.number()}).optional(),
       }).strict().parse(await body(req));
       must(input.version===r.version,'error.roomChanged',409);
@@ -445,6 +468,7 @@ async function api(req:Request,env:Env){
       else if(r.playlist)actPlaylist(r,me.id,input);
       else if(r.timeline)actTimeline(r,me.id,input);
       else if(r.comparisons)actComparisons(r,me.id,input);
+      else if(r.detective)actDetective(r,me.id,input);
       else{
         must(['answer','next','leave'].includes(input.action),'battle.legacyClosed',409);
         act(r,me.id,input);
@@ -542,6 +566,11 @@ export default {
           '{playlist}',(state->'playlist') || '{"entries":[],"ballots":{},"reports":{}}'::jsonb)
         WHERE state->>'phase' IN ('submitting','voting')
           AND (state->'playlist'->>'expires')::bigint <= extract(epoch FROM now())*1000
+          AND expires_at>now()`,
+      db`UPDATE rooms SET version=version+1,
+        state=jsonb_set(jsonb_set(state,'{version}',to_jsonb(version+1)),
+          '{detective}',(state->'detective') - 'sample')
+        WHERE state->'detective' ? 'sample' AND (state->'detective'->>'deadline')::bigint <= extract(epoch FROM now())*1000
           AND expires_at>now()`,
       db`DELETE FROM rooms WHERE code IN(SELECT code FROM rooms WHERE expires_at<now() LIMIT 500)`,
       db`DELETE FROM sessions WHERE token_hash IN(SELECT token_hash FROM sessions WHERE expires_at<now() LIMIT 1000)`,

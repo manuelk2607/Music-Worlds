@@ -147,3 +147,41 @@ Seitennummerierung. Die offizielle Vinylauflage listet ihn separat.
 sowie die Quellen. Bei neuen Datensätzen den Markt und die genaue Ausgabe
 belegen. Pro Frage werden nur gleiche Maßeinheiten verglichen. Das Spiel
 speichert Namen, Daten und Zahlen. Quellenlinks erscheinen bei der Auflösung.
+
+## Genre Detective – Einordnungen, Hörlinks und Meldungen
+
+Die acht Karten in `src/core/genre-cards.ts` unterscheiden Künstler und
+einzelne Songs. Presseinformationen, Interviews mit den Musikern und
+Künstlerarchive belegen die Einordnungen. Die kurzen zweisprachigen
+Hörmerkmale und Begründungen sind redaktionell formuliert. Die Auflösung
+nennt Hauptgenres, Subgenres, Einflüsse und plausible Grenzfälle.
+Community-Tags werden nicht automatisch als Lösung übernommen.
+[STARSET bei Fearless Records](https://fearlessrecords.com/artists/starset/) ·
+[STARSET bei Concord](https://concord.com/artist/starset/) ·
+[Smash Into Pieces, Pressekit](https://www.smashintopieces.com/epk) ·
+[Per Bergquist zu „NeoFuture“](https://rocksound.tv/features/interview-smash-into-pieces-on-new-album-armaheaven) ·
+[Sleep Token II im Interview](https://www.drumeo.com/beat/?p=50124) ·
+[Nina Simone, Veröffentlichungen](https://www.ninasimone.com/notable-releases/) ·
+[Nirvana in der Rock & Roll Hall of Fame](https://rockhall.com/inductees/nirvana/).
+
+Für neue Karten die konkrete Aufnahme oder den Künstler benennen,
+Hauptgenres und hörbare Einflüsse begründen und naheliegende strittige
+Bezeichnungen als neutral einordnen. Belege in der Auflösung verlinken.
+Je Runde gilt der vorab sichtbare Abzug für unpassende Optionen.
+Er ist so bemessen, dass die Auswahl aller Optionen null Punkte ergibt.
+Eine fachliche Meldung legt einen Moderationseintrag zum Kartenschlüssel
+an. Der Eintrag speichert den Text und einen Profilbezug bis zur
+Profilentfernung. Er verändert veröffentlichte Karten und Ergebnisse
+nicht automatisch.
+
+Bei Songkarten kann ein Raum einen offiziellen YouTube-Link teilen.
+Der Server akzeptiert ausschließlich unterstützte YouTube-Video-URLs,
+entfernt Zusatzparameter und speichert die Video-ID nur im laufenden
+Raum. Der Bestätigungsdialog verlangt eine Veröffentlichung durch
+einen Rechteinhaber und das richtige Stück. Die Plattform spielt keine
+Musik ab und führt keine automatische Rechteprüfung durch. Meldungen
+entfernen den Link für den ganzen Raum. Auflösung, Abbruch, Ausscheiden
+des Einreichers oder Fristablauf löschen die Video-ID. Der
+Bereinigungslauf entfernt abgelaufene IDs aus verwaisten Räumen.
+[YouTube-Nutzungsbedingungen](https://www.youtube.com/t/terms) ·
+[Offizieller YouTube-Meldeweg](https://support.google.com/youtube/answer/2802027?hl=en-gb).

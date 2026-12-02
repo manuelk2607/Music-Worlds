@@ -1,5 +1,32 @@
 # Music-Worlds — Fortschritt
 
+## Acht neue Musikspiele – Paket 6: Genre Detective
+
+Stand 02.12.2026. Solo und im privaten Raum für bis zu zehn Personen spielbar.
+Acht redaktionell belegte Karten unterscheiden Künstler und einzelne Songs,
+darunter STARSET, Smash Into Pieces und Sleep Token. Drei, fünf oder acht
+Karten pro Spiel. Standard gibt 90 Sekunden und einen Hinweis. Expert gibt
+60 Sekunden und zeigt mehr Auswahlmöglichkeiten. Die Auflösung erklärt
+die Einordnung und nennt ihre Quellen. Die Genres lassen sich anhand
+ihrer typischen Merkmale vergleichen.
+
+Die Mehrfachauswahl vergibt 3, 2 oder 1 Punkt für Hauptgenres, Subgenres
+und Einflüsse. Plausible Grenzfälle zählen neutral. Unpassende Genres
+verringern die Punktzahl. Wer alles auswählt, erhält null Punkte.
+Etwaige Hörlinks führen direkt zu YouTube und verfallen mit der Runde.
+Teilnehmer können Links entfernen lassen und nach der Auflösung
+Einordnungen zur Moderation melden. Nur Punkte und die hierfür benötigten
+Moderationsdaten bleiben dauerhaft erhalten. Migration 014 registriert
+den Spielmodus und erweitert die Moderation.
+
+53 Unit-Tests, Typprüfung, Lint, Audit und Worker-Build bestanden.
+Chromium prüfte Deutsch mit Tastatur bei 1280 px und Englisch mit Touch
+bei 320 px. Ein Mehrspieler-Spiel mit allen acht Karten und ein Solospiel
+bestätigten Teilpunkte, Reload, Sprachwechsel, Meldungen, Hörlink-Bereinigung
+und persistente Profilpunkte. Genre Detective baut auf dem veröffentlichten
+Worlds-Anmeldeverfahren auf. Deployment und Live-Kontrolle stehen aus,
+danach folgt Music Jeopardy.
+
 ## Abschluss der Worlds-Umstellung
 
 Am 02.12. ergab der lesende Produktionsabgleich eine Worlds-Zuordnung

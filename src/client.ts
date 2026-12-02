@@ -1,6 +1,7 @@
 import { battleContent, type BattleRoom } from './battle-ui';
 import { rankingContent, type RankingRoom } from './ranking-ui';
 import { playlistContent, type PlaylistRoom } from './playlist-ui';
+import { genreContent, type GenreRoom } from './genre-ui';
 import { comparisonContent, type ComparisonRoom } from './comparison-ui';
 import { timelineContent, type TimelineRoom } from './timeline-ui';
 import { gameModes, type GameMode } from './core/game-options';
@@ -12,8 +13,8 @@ const landingIndexing=document.querySelector<HTMLMetaElement>('meta[name=mw-inde
 document.querySelector('.skip')?.addEventListener('click',event=>{event.preventDefault();main.focus();});
 let me:Data|null=null,catalog:Data={songs:[],genres:[],available:0},own:Data[]=[],room:Data|null=null,adminToken='',editing:Data|null=null;
 let poll:ReturnType<typeof setTimeout>|undefined,pollErrors=0,offset=0,routeGeneration=0;
-const gameNames={ 'song-battle':'game.name', 'blind-ranking':'rank.name', 'playlist-challenge':'playlist.name', 'music-timeline':'timeline.name', 'higher-or-lower':'compare.name' } as const;
-const roomForms='#playlist-ballot, #playlist-settings, #timeline-settings, #comparison-settings';
+const gameNames={ 'song-battle':'game.name', 'blind-ranking':'rank.name', 'playlist-challenge':'playlist.name', 'music-timeline':'timeline.name', 'higher-or-lower':'compare.name', 'genre-detective':'genre.name' } as const;
+const roomForms='#playlist-ballot, #playlist-settings, #timeline-settings, #comparison-settings, #genre-settings';
 let helpState={key:'',hintOpen:false,hintSeen:false,albumOpen:false};
 let worlds:{enabled:boolean;authenticated?:boolean;csrf?:string;legacyGuest?:boolean;guestLink?:boolean;existingGuest?:boolean;guestMigrationPending?:boolean}={enabled:false};
 const usesWorldsLogin=()=>worlds.enabled||!worlds.legacyGuest;
@@ -95,7 +96,7 @@ function shell(){
 async function selectLanguage(next:Locale){
   if(next===locale)return;locale=next;localStorage.setItem('mw-language',locale);history.replaceState(null,'',localePath(location.pathname,locale)+location.hash);shell();
   if(me){me.language=locale;await api('/me','PATCH',{name:me.name,theme:me.theme,language:locale});}
-  if(room&&['playlist-challenge','music-timeline','higher-or-lower'].includes(room.mode)&&location.hash==='#raum/'+room.code){
+  if(room&&['playlist-challenge','music-timeline','higher-or-lower','genre-detective'].includes(room.mode)&&location.hash==='#raum/'+room.code){
     document.title=tr('title.room');renderRoom();
   }else await route();
 }
@@ -106,7 +107,8 @@ function home(){
     <article class="panel ranking-card"><h3>${tr('rank.name')}</h3><p>${tr('rank.description')}</p><button class="primary" data-create="blind-ranking">${tr('rank.start')}</button></article>
     <article class="panel ranking-card"><h3>${tr('playlist.name')}</h3><p>${tr('playlist.description')}</p><button class="primary" data-create="playlist-challenge">${tr('playlist.start')}</button></article>
     <article class="panel ranking-card"><h3>${tr('timeline.name')}</h3><p>${tr('timeline.description')}</p><button class="primary" data-create="music-timeline">${tr('timeline.start')}</button></article>
-    <article class="panel ranking-card"><h3>${tr('compare.name')}</h3><p>${tr('compare.description')}</p><button class="primary" data-create="higher-or-lower">${tr('compare.start')}</button></article></section>
+    <article class="panel ranking-card"><h3>${tr('compare.name')}</h3><p>${tr('compare.description')}</p><button class="primary" data-create="higher-or-lower">${tr('compare.start')}</button></article>
+    <article class="panel ranking-card"><h3>${tr('genre.name')}</h3><p>${tr('genre.description')}</p><button class="primary" data-create="genre-detective">${tr('genre.start')}</button></article></section>
     <section><div class="section-head"><h2>${tr('home.easy')}</h2></div><div class="grid"><article class="panel"><div class="step">${tr('home.step1')}</div><h3>${tr('home.codeTitle')}</h3><p>${tr('home.codeText')}</p></article><article class="panel"><div class="step">${tr('home.step2')}</div><h3>${tr('home.knowledge')}</h3><p>${tr('home.answerText')}</p></article><article class="panel"><div class="step">${tr('home.step3')}</div><h3>${tr('home.sound')}</h3><p>${tr('home.contributeText')}</p><a class="button ghost small" href="#beitragen">${tr('home.contribute')}</a></article></div></section>`;
   document.querySelectorAll<HTMLElement>('[data-create]').forEach(b=>b.onclick=()=>run(()=>create(gameModes.find(mode=>mode===b.dataset.create)??gameModes[0])));document.querySelectorAll<HTMLElement>('[data-join]').forEach(b=>b.onclick=joinDialog);
 }
@@ -200,6 +202,8 @@ async function profile(){
     [tr('timeline.profilePoints'),formatNumber(locale,s.timelinePoints)]);
   if(s.comparisonGames)stats.push([tr('compare.profileGames'),formatNumber(locale,s.comparisonGames)],
     [tr('compare.profilePoints'),formatNumber(locale,s.comparisonPoints)]);
+  if(s.genreGames)stats.push([tr('genre.profileGames'),formatNumber(locale,s.genreGames)],
+    [tr('genre.profilePoints'),formatNumber(locale,s.genrePoints)]);
   if(s.quizRounds)stats.push([tr('profile.correct'),formatNumber(locale,s.quizPoints/s.quizRounds,{style:'percent',maximumFractionDigits:0})]);
   main.innerHTML=pageTitle(tr('profile.kicker'),tr('profile.hello',{name:esc(me!.name)}),tr('profile.text'))+`<div class="stats">${stats.map(([l,v])=>`<div class="panel"><div class="stat">${v}</div><p>${l}</p></div>`).join('')}</div><div class="split"><div class="panel"><h3>${tr('profile.board')}</h3>${board.players.length?board.players.map((p:Data,i:number)=>`<div class="leader"><span>${formatNumber(locale,i+1)}. &nbsp; ${esc(p.name)}<br><small>${formatNumber(locale,p.games)} ${tr(p.games===1?'profile.gameOne':'profile.gameMany')}</small></span><b>${formatNumber(locale,p.points)} ${tr(p.points===1?'profile.pointOne':'profile.pointMany')}</b></div>`).join(''):`<p>${tr('profile.first')}</p>`}</div><aside><form class="panel" id="profile-form"><h3>${tr('profile.settings')}</h3>${field(tr('session.name'),'name',me!.name,'required maxlength="40"')}<label>${tr('profile.appearance')}<select name="theme"><option value="dark">${tr('profile.dark')}</option><option value="light" ${me!.theme==='light'?'selected':''}>${tr('profile.light')}</option></select></label><label>${tr('profile.language')}<select name="language"><option value="de" ${locale==='de'?'selected':''}>Deutsch (DE)</option><option value="en" ${locale==='en'?'selected':''}>English (EN)</option></select></label><button class="primary">${tr('common.save')}</button></form><div class="panel"><h3>${tr('profile.achievements')}</h3>${me!.achievements.length?me!.achievements.map((a:string)=>`<span class="pill green">✦ ${tr(a==='first_session'?'achievement.first_session':'achievement.ten_titles')}</span>`).join(''):`<p>${tr('profile.noAchievement')}</p>`}</div><div class="info"><b>${tr('profile.hubTitle')}</b><br>${tr('profile.hubText')}</div><button id="logout" class="ghost danger">${tr('profile.logout')}</button></aside></div>`;
   $('#profile-form').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target as HTMLFormElement);void run(async()=>{const next=localeFrom(d.get('language'));if(next!==locale)await selectLanguage(next);me=await api('/me','PATCH',{name:d.get('name'),theme:d.get('theme'),language:next});await profile();notice(tr('profile.saved'));});};
@@ -254,11 +258,19 @@ function renderRoom(){
       document.activeElement.dataset.scoredRound:null;
     const scoredAnswer=(document.activeElement as HTMLElement|null)?.dataset?.battleAnswer;
     const mode=r.mode as GameMode;
+    const previousGenre=main.querySelector<HTMLFormElement>('#genre-answer');
+    const genreDraft=previousGenre?new FormData(previousGenre).getAll('genre'):[];
+    const genreFocus=previousGenre?.contains(document.activeElement)?(document.activeElement as HTMLInputElement):null;
+    const sampleOpen=main.querySelector<HTMLDetailsElement>('#genre-sample')?.open;
+    const guideOpen=main.querySelector<HTMLDetailsElement>('.genre-guide')?.open;
+    const genreReviews=new Map(Array.from(main.querySelectorAll<HTMLDetailsElement>('[data-genre-card]'))
+      .map(detail=>[detail.dataset.genreCard,detail.open]));
     const content=mode==='song-battle'?battleContent(r as BattleRoom,host,tr,number):
       mode==='blind-ranking'?rankingContent(r as RankingRoom,host,tr,number,esc):
       mode==='playlist-challenge'?playlistContent(r as PlaylistRoom,host,tr,number,esc):
       mode==='music-timeline'?timelineContent(r as TimelineRoom,host,locale,tr,number,esc):
-      comparisonContent(r as ComparisonRoom,host,locale,tr,number,esc);
+      mode==='higher-or-lower'?comparisonContent(r as ComparisonRoom,host,locale,tr,number,esc):
+      genreContent(r as GenreRoom,host,locale,tr,number,esc);
     renderRoomShell(r,content,tr(gameNames[mode]));
     const form=main.querySelector<HTMLFormElement>('#battle-entry');
     if(form){
@@ -277,6 +289,29 @@ function renderRoom(){
     if(rankSettings&&host)rankSettings.onsubmit=e=>{e.preventDefault();const f=new FormData(rankSettings);
       void run(()=>action('settings',{rankSettings:{source:f.get('source'),count:Number(f.get('count')),seconds:Number(f.get('seconds'))}}));};
     bindRoomForm(previousForm?.id,previousDraft,previousFocus);
+    if(mode==='genre-detective'){
+      const answer=main.querySelector<HTMLFormElement>('#genre-answer');
+      if(answer&&previousGenre?.dataset.turn===answer.dataset.turn){
+        if(!r.detective.own)answer.querySelectorAll<HTMLInputElement>('[name=genre]').forEach(box=>{
+          box.checked=genreDraft.includes(box.value);
+          if(box.value===genreFocus?.value)box.focus({preventScroll:true});
+        });
+        const sample=main.querySelector<HTMLDetailsElement>('#genre-sample');
+        if(sample)sample.open=Boolean(sampleOpen);
+        const guide=main.querySelector<HTMLDetailsElement>('.genre-guide');
+        if(guide)guide.open=Boolean(guideOpen);
+      }
+      if(answer)answer.onsubmit=e=>{
+        e.preventDefault();
+        void run(()=>action('answer',{genres:new FormData(answer).getAll('genre')}));
+      };
+      main.querySelectorAll<HTMLDetailsElement>('[data-genre-card]').forEach(detail=>{
+        if(genreReviews.has(detail.dataset.genreCard))detail.open=Boolean(genreReviews.get(detail.dataset.genreCard));
+      });
+      main.querySelectorAll<HTMLButtonElement>('[data-genre-report]').forEach(button=>{
+        button.onclick=()=>genreReportDialog(r.code,button.dataset.genreReport!);
+      });
+    }
     if(scoredControl){
       const retained=Array.from(main.querySelectorAll<HTMLButtonElement>('[data-scored-round]')).find(b=>
         b.dataset.scoredRound===scoredControl&&b.dataset.battleAnswer===scoredAnswer&&!b.disabled);
@@ -284,7 +319,7 @@ function renderRoom(){
     }
     main.querySelectorAll<HTMLButtonElement>('[data-battle-action]').forEach(b=>b.onclick=()=>run(()=>action(b.dataset.battleAction!)));
     main.querySelectorAll<HTMLButtonElement>('[data-battle-answer]').forEach(b=>b.onclick=()=>run(()=>action('answer',{answer:b.dataset.battleAnswer})));
-    main.querySelectorAll<HTMLButtonElement>('[data-battle-report]').forEach(b=>b.onclick=()=>{modal(tr('battle.reportTitle'),`<p>${tr('battle.reportText')}</p><button class="danger" id="confirm-link-report">${tr('report.send')}</button>`);
+    main.querySelectorAll<HTMLButtonElement>('[data-battle-report]').forEach(b=>b.onclick=()=>{modal(tr('battle.reportTitle'),`<p>${tr(mode==='genre-detective'?'genre.reportSampleText':'battle.reportText')}</p><button class="danger" id="confirm-link-report">${tr('report.send')}</button>`);
       $('#confirm-link-report').onclick=()=>run(async()=>{
         if(!room||room.code!==r.code||room.match!==r.match||room.roundIndex!==r.roundIndex){
           dialog.close();throw new Error(tr('error.staleRound'));
@@ -320,11 +355,12 @@ function bindRoomForm(previousId:string|undefined,draft:FormData|null,focus:stri
     const value=draft?.get(field.name);
     if(typeof value==='string'&&(!(field instanceof HTMLSelectElement)||Array.from(field.options).some(option=>option.value===value)))field.value=value;
   });
-  if(form.id==='comparison-settings'){
+  if(form.id==='comparison-settings'||form.id==='genre-settings'){
     form.onsubmit=e=>{
       e.preventDefault();const f=new FormData(form);
       void run(async()=>{
-        if(await action('settings',{comparisonSettings:{difficulty:f.get('difficulty'),rounds:Number(f.get('rounds'))}}))
+        const key=form.id==='genre-settings'?'genreSettings':'comparisonSettings';
+        if(await action('settings',{[key]:{difficulty:f.get('difficulty'),rounds:Number(f.get('rounds'))}}))
           notice(tr('playlist.settingsSaved'));
       });
     };
@@ -371,9 +407,16 @@ function renderRoomShell(r:Data,content:string,title:string){
   $('#invite').onclick=()=>run(async()=>{const link=location.origin+localePath('/',locale)+'#raum/'+r.code;try{await navigator.clipboard.writeText(link);notice(tr('room.inviteCopied'));}catch{modal(tr('room.inviteLink'),field(tr('room.copyLink'),'invite',link,'readonly'));}});
   $('#leave').onclick=()=>{modal(tr('room.leaveTitle'),`<p>${tr('room.leaveText')}</p><button id="confirm-leave" class="danger">${tr('room.leaveButton')}</button>`);$('#confirm-leave').onclick=()=>run(async()=>{await action('leave');dialog.close();});};
 }
+function genreReportDialog(code:string,card:string){
+  modal(tr('genre.report'),`<form id="genre-report"><label>${tr('genre.reportQuestion')}
+    <textarea name="reason" required minlength="5" maxlength="500" placeholder="${tr('genre.reportPlaceholder')}"></textarea></label>
+    <button class="primary">${tr('report.send')}</button></form>`);
+  $('#genre-report',dialog).onsubmit=e=>{e.preventDefault();const reason=new FormData(e.target as HTMLFormElement).get('reason');
+    void run(async()=>{await api('/rooms/'+code+'/genre-report','POST',{card,reason});dialog.close();notice(tr('report.thanks'));});};
+}
 function reportDialog(id:string){modal(tr('report.title'),`<form id="report-form"><label>${tr('report.question')}<textarea name="reason" required minlength="5" maxlength="1000" placeholder="${tr('report.placeholder')}"></textarea></label><button class="primary">${tr('report.send')}</button></form>`);$('#report-form').onsubmit=e=>{e.preventDefault();void run(async()=>{await api('/report','POST',{id,reason:new FormData(e.target as HTMLFormElement).get('reason')});dialog.close();notice(tr('report.thanks'));});};}
 function updateTimer(){
-  const element=document.querySelector('#timer'),deadline=room?.battle?.deadline??room?.ranking?.deadline??room?.playlist?.deadline??room?.timeline?.deadline??room?.comparisons?.deadline??room?.round?.deadline;
+  const element=document.querySelector('#timer'),deadline=room?.battle?.deadline??room?.ranking?.deadline??room?.playlist?.deadline??room?.timeline?.deadline??room?.comparisons?.deadline??room?.detective?.deadline??room?.round?.deadline;
   if(element&&deadline)element.textContent=room?.phase==='voting'||room?.phase==='submitting'?
     tr('room.seconds',{count:formatNumber(locale,Math.max(0,Math.ceil((deadline-Date.now()-offset)/1000)))}):tr('room.resolved');
 }
@@ -400,11 +443,14 @@ async function moderation(){
     $('#admin-login').onsubmit=e=>{e.preventDefault();adminToken=String(new FormData(e.target as HTMLFormElement).get('token'));void run(moderation);};return;}
   let data;try{data=await api('/admin','GET',undefined,true);}catch(e){adminToken='';throw e;}
   main.innerHTML=pageTitle(tr('moderation.kicker'),tr('moderation.reviewTitle'),tr('moderation.reviewText'))+`${data.contributions.length?data.contributions.map((c:Data)=>`<article class="panel"><span class="pill">${statusName()[c.status]}</span><div lang="${esc(c.body.song.language||'und')}"><h3>${esc(c.body.song.title)} · ${esc(c.body.song.artists.join(', '))}</h3><p>${esc(c.body.prompt)}</p></div><p><a target="_blank" rel="noopener noreferrer" href="${esc(c.body.song.source)}">${tr('common.source')}</a></p><details><summary>${tr('moderation.full')}</summary><pre>${esc(JSON.stringify(c.body,null,2))}</pre></details><form data-review="${c.id}" data-revision="${c.revision}"><label>${tr('moderation.reason')}<textarea name="reason" required minlength="12" maxlength="1500"></textarea></label><label class="check"><input type="checkbox" name="evidence">${tr('moderation.evidenceCheck')}</label> <div class="actions">${c.body.kind==='metadata'?`<button name="status" value="approved" class="primary">${tr('moderation.approve')}</button>`:''}<button name="status" value="blocked" class="danger">${tr('moderation.block')}</button><button name="status" value="withdrawn">${tr('common.remove')}</button></div></form></article>`).join(''):`<div class="empty">${tr('moderation.none')}</div>`}<h2>${tr('moderation.reports')}</h2>${data.reports.map((r:Data)=>`<article class="panel"><p>${esc(r.reason)}</p><p class="minor">${tr('moderation.contribution',{id:esc(r.contribution_id)})} · ${formatDate(locale,r.created_at)}</p><button data-resolve="${r.id}" class="small">${tr('moderation.resolve')}</button></article>`).join('')||`<p>${tr('moderation.noReports')}</p>`}`;
+  main.insertAdjacentHTML('beforeend',`<h2>${tr('genre.modReports')}</h2>${(data.genreReports??[]).map((report:Data)=>
+    `<article class="panel"><h3><bdi lang="und">${esc(report.subject)}</bdi></h3><p lang="und">${esc(report.reason)}</p>
+      <p class="minor">${formatDate(locale,report.created_at)}</p><button data-resolve="${esc(report.id)}" data-kind="genre" class="small">${tr('moderation.resolve')}</button></article>`).join('')||`<p>${tr('moderation.noReports')}</p>`}`);
   document.querySelectorAll<HTMLFormElement>('[data-review]').forEach(f=>f.onsubmit=e=>{e.preventDefault();const d=new FormData(f);void run(async()=>{await api('/admin/review','POST',{id:f.dataset.review,revision:Number(f.dataset.revision),status:(e.submitter as HTMLButtonElement).value,reason:d.get('reason'),evidenceChecked:d.has('evidence')},true);await moderation();});});
-  document.querySelectorAll<HTMLElement>('[data-resolve]').forEach(b=>b.onclick=()=>run(async()=>{await api('/admin/resolve','POST',{id:b.dataset.resolve},true);await moderation();}));
+  document.querySelectorAll<HTMLElement>('[data-resolve]').forEach(b=>b.onclick=()=>run(async()=>{await api('/admin/resolve','POST',{id:b.dataset.resolve,kind:b.dataset.kind},true);await moderation();}));
 }
 function rights(){main.innerHTML=pageTitle(tr('rights.kicker'),tr('rights.title'),tr('rights.subtitle'))+`<article class="privacy-copy"><h2>${tr('rights.playHeading')}</h2><p>${tr('rights.playText')}</p><h2>${tr('rights.lyricsHeading')}</h2><p>${tr('rights.lyricsText')}</p><h2>${tr('rights.externalHeading')}</h2><p>${tr('rights.externalText')}</p><h2>${tr('rights.dataHeading')}</h2><p>${tr('rights.dataText')}</p><h2>${tr('rights.deleteHeading')}</h2><p>${tr('rights.deleteText')}</p><h2>${tr('rights.sources')}</h2><p><a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube Terms of Service ↗</a><br><a href="https://musicbrainz.org/doc/About/Data_License" target="_blank" rel="noopener noreferrer">${tr('rights.musicbrainz')}</a><br><a href="https://www.gesetze-im-internet.de/urhg/__19a.html" target="_blank" rel="noopener noreferrer">UrhG § 19a ↗</a></p></article>`;}
-function rules(){main.innerHTML=pageTitle(tr('rules.pageKicker'),tr('rules.pageTitle'),tr('rules.pageText'))+`<div class="grid"><section class="panel"><div class="step">${tr('rules.prepareStep')}</div><h2>${tr('rules.prepareTitle')}</h2><p>${tr('rules.prepareText')}</p></section><section class="panel"><div class="step">${tr('rules.guessStep')}</div><h2>${tr('rules.guessTitle')}</h2><p>${tr('rules.guessText')}</p></section><section class="panel"><div class="step">${tr('rules.revealStep')}</div><h2>${tr('rules.revealTitle')}</h2><p>${tr('rules.revealText')}</p></section></div><section class="panel ranking-card"><h2>${tr('rank.name')}</h2><p>${tr('rank.publicRules')}</p></section><section class="panel ranking-card"><h2>${tr('playlist.name')}</h2><p>${tr('playlist.publicRules')}</p></section><section class="panel ranking-card"><h2>${tr('timeline.name')}</h2><p>${tr('timeline.rule')}</p></section><section class="panel ranking-card"><h2>${tr('compare.name')}</h2><p>${tr('compare.rule')}</p></section><div class="info">${tr('rules.media')}</div><a href="${localePath('/',locale)}#spielen" class="button primary">${tr('rules.back')}</a>`;}
+function rules(){main.innerHTML=pageTitle(tr('rules.pageKicker'),tr('rules.pageTitle'),tr('rules.pageText'))+`<div class="grid"><section class="panel"><div class="step">${tr('rules.prepareStep')}</div><h2>${tr('rules.prepareTitle')}</h2><p>${tr('rules.prepareText')}</p></section><section class="panel"><div class="step">${tr('rules.guessStep')}</div><h2>${tr('rules.guessTitle')}</h2><p>${tr('rules.guessText')}</p></section><section class="panel"><div class="step">${tr('rules.revealStep')}</div><h2>${tr('rules.revealTitle')}</h2><p>${tr('rules.revealText')}</p></section></div><section class="panel ranking-card"><h2>${tr('rank.name')}</h2><p>${tr('rank.publicRules')}</p></section><section class="panel ranking-card"><h2>${tr('playlist.name')}</h2><p>${tr('playlist.publicRules')}</p></section><section class="panel ranking-card"><h2>${tr('timeline.name')}</h2><p>${tr('timeline.rule')}</p></section><section class="panel ranking-card"><h2>${tr('compare.name')}</h2><p>${tr('compare.rule')}</p></section><section class="panel ranking-card"><h2>${tr('genre.name')}</h2><p>${tr('genre.rule')}</p></section><div class="info">${tr('rules.media')}</div><a href="${localePath('/',locale)}#spielen" class="button primary">${tr('rules.back')}</a>`;}
 async function route(){
   clearTimeout(poll);const generation=++routeGeneration,path=location.pathname,hash=decodeURIComponent(location.hash.slice(1)||(['/ueber','/en/about'].includes(path)?'rechte':['/spiele','/en/games'].includes(path)?'regeln':'spielen'));
   document.querySelector<HTMLMetaElement>('meta[name=robots]')!.content=landingIndexing&&['/','/en'].includes(path)&&hash==='spielen'?'index,follow':'noindex,nofollow';

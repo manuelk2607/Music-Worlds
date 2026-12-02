@@ -19,15 +19,20 @@ const direct=new URL(connection);direct.hostname=direct.hostname.replace('-poole
 const sql=neon(connection),origin='https://music-worlds.test';
 const env:Env={DATABASE_URL:connection,SESSION_PEPPER:'test-only-'+crypto.randomUUID(),ADMIN_TOKEN:'test-only-admin-token-with-at-least-32-characters',SITE_ORIGIN:origin,HUB_ORIGIN:'https://hub.test',HUB_AUTH_ENABLED:'false',LEGACY_GUEST_AUTH_ENABLED:'true',ASSETS:{fetch:async()=>new Response(await readFile('public/index.html','utf8'),{headers:{'Content-Type':'text/html'}})}};
 let checks=0;
-type Client={cookie:string;id:string;language:'de'|'en'};
+type Client={cookie:string;id:string;ip:string;language:'de'|'en'};
 async function request(c:Client|null,path:string,method='GET',data?:unknown,admin=false,foreign=false){
-  const headers:Record<string,string>={Origin:foreign?'https://attacker.test':origin,'X-MW-Language':c?.language||'de','CF-Connecting-IP':'192.0.2.'+(c?c.id.charCodeAt(0):'1'),...(c?{Cookie:c.cookie}:{}),...(data?{'Content-Type':'application/json'}:{}),...(admin?{Authorization:'Bearer '+env.ADMIN_TOKEN}:{})};
+  const headers:Record<string,string>={Origin:foreign?'https://attacker.test':origin,'X-MW-Language':c?.language||'de','CF-Connecting-IP':c?.ip||'2001:db8::1',...(c?{Cookie:c.cookie}:{}),...(data?{'Content-Type':'application/json'}:{}),...(admin?{Authorization:'Bearer '+env.ADMIN_TOKEN}:{})};
   const r=await worker.fetch(new Request(origin+'/api'+path,{method,headers,body:data?JSON.stringify(data):undefined}),env);
   const value=await r.json() as any;return {status:r.status,body:value,cookie:r.headers.get('Set-Cookie')?.split(';')[0]||''};
 }
 const eq=(actual:unknown,expected:unknown)=>{assert.deepEqual(actual,expected);checks++;};
-async function newClient(name:string,language:'de'|'en'='de'){const client={cookie:'',id:'',language};const r=await request(client,'/session','POST',{name,theme:'dark',language});eq(r.status,201);return {cookie:r.cookie,id:r.body.id,language};}
-let a:Client,b:Client,c:Client;
+async function newClient(name:string,language:'de'|'en'='de'){
+  const subnet=Array.from(crypto.getRandomValues(new Uint16Array(6)),part=>part.toString(16));
+  const client={cookie:'',id:'',language,ip:['2001','db8',...subnet].join(':')};
+  const r=await request(client,'/session','POST',{name,theme:'dark',language});
+  eq(r.status,201);return {...client,cookie:r.cookie,id:r.body.id};
+}
+let a:Client,b:Client,c:Client,genreHost:Client,genreGuest:Client;
 async function checkCentralSignOut(linked:Client,unrelated:Client){
   const pair=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);
   const {kty,crv,x}=await crypto.subtle.exportKey('jwk',pair.publicKey);
@@ -345,6 +350,94 @@ try{
   await compareAct(a,'start');
   await compareAct(a,'abort');eq(comparison.phase,'aborted');eq(comparison.comparisons.current,null);
   eq((await request(a,'/me')).body.stats.comparisonGames,1);
+  genreHost=await newClient('Integration Genre Host');genreGuest=await newClient('Integration Genre Guest','en');
+  const genreRoom=await request(genreHost,'/rooms','POST',{mode:'genre-detective'});
+  eq(genreRoom.status,201);
+  let genre=genreRoom.body;
+  const genrePath='/rooms/'+genre.code;
+  const genreRequest=(client:Client,action:string,extra:Record<string,unknown>={})=>
+    request(client,genrePath+'/action','POST',{version:genre.version,match:genre.match,round:genre.roundIndex,action,...extra});
+  const genreAct=async(client:Client,action:string,extra:Record<string,unknown>={})=>{
+    const response=await genreRequest(client,action,extra);
+    eq(response.status,200);genre=response.body;
+  };
+  eq(genre.mode,'genre-detective');
+  const joinedGenre=await request(genreGuest,genrePath+'/join','POST',{});
+  eq(joinedGenre.status,200);genre=joinedGenre.body;
+  await genreAct(genreHost,'settings',{genreSettings:{difficulty:'expert',rounds:8}});
+  await genreAct(genreHost,'start');
+  const genreMatch=genre.match;
+  const readGenre=async()=>(await sql`SELECT state FROM rooms WHERE code=${genre.code}`)[0].state.detective;
+  const originalDeck=(await readGenre()).deck as {id:string}[];
+  const deck=['neofuture','carnivore'].map(id=>originalDeck.find(card=>card.id===id)!);
+  deck.push(...originalDeck.filter(card=>!deck.includes(card)));
+  await sql`UPDATE rooms SET state=jsonb_set(state,'{detective,deck}',${JSON.stringify(deck)}::jsonb) WHERE code=${genre.code}`;
+  genre=(await request(genreHost,genrePath)).body;
+  eq(genre.detective.current.id,'neofuture');
+  eq(genre.detective.current.options.every((choice:unknown)=>typeof choice==='string'),true);
+  eq(genre.detective.current.sources,undefined);eq(genre.detective.outcomes,[]);
+  eq(genre.detective.current.reason,undefined);eq(genre.detective.current.features,null);
+  const report={card:'neofuture',reason:'The neutral style classification should be reviewed again.'};
+  eq((await request(genreHost,genrePath+'/genre-report','POST',report)).status,404);
+  eq((await request(c,genrePath+'/genre-report','POST',report)).status,403);
+  const emptyPicks=await genreRequest({...genreHost,language:'en'},'answer',{genres:[]});
+  eq(emptyPicks.status,400);eq(emptyPicks.body.error,t('en','genre.pickAtLeastOne'));
+  eq((await genreRequest(genreHost,'answer',{genres:['rock','rock']})).status,400);
+  const sampleOne={video:'https://youtu.be/abcd1234XYZ?si=temporary',official:true};
+  eq((await genreRequest(genreHost,'submit',{...sampleOne,official:false})).status,400);
+  await genreAct(genreHost,'submit',sampleOne);
+  eq((await request(genreGuest,genrePath)).body.detective.sample.url,'https://www.youtube.com/watch?v=abcd1234XYZ');
+  await genreAct(genreGuest,'report-link',{answer:'abcd1234XYZ'});
+  eq(genre.detective.sample,null);eq(genre.detective.sampleBlocked,true);
+  eq((await genreRequest(genreHost,'submit',sampleOne)).status,409);
+  const locked=await Promise.all([genreRequest(genreHost,'answer',{genres:['rock','edm','cinematicRock']}),
+    genreRequest(genreHost,'answer',{genres:['rock','edm','cinematicRock']})]);
+  eq(locked.map(item=>item.status).sort(),[200,409]);
+  genre=(await request(genreHost,genrePath)).body;
+  eq(genre.detective.own,['rock','edm','cinematicRock']);
+  eq((await request(genreGuest,genrePath)).body.detective.own,undefined);
+  await genreAct(genreGuest,'answer',{genres:genre.detective.current.options});
+  eq(genre.phase,'reveal');eq(genre.detective.outcomes[0].own.points,0);
+  const firstGenre=(await request(genreHost,genrePath)).body.detective.outcomes[0];
+  eq(firstGenre.own.points,4);
+  eq(firstGenre.own.breakdown.find((choice:any)=>choice.genre==='cinematicRock').points,0);
+  eq(firstGenre.card.sources.length>0,true);
+  eq((await request(genreHost,genrePath+'/genre-report','POST',{...report,reason:'Example https://youtu.be/abcd1234XYZ'})).status,400);
+  eq((await request(genreHost,genrePath+'/genre-report','POST',report)).status,201);
+  eq((await request(genreHost,genrePath+'/genre-report','POST',report)).status,201);
+  eq((await request(genreGuest,'/admin')).status,403);
+  let reviewed=(await request(genreHost,'/admin','GET',undefined,true)).body.genreReports.filter((item:any)=>item.reason===report.reason);
+  eq(reviewed.length,1);eq(reviewed[0].subject,'NeoFuture · Smash Into Pieces');
+  eq((await request(genreHost,'/admin/resolve','POST',{id:reviewed[0].id,kind:'genre'},true)).status,200);
+  reviewed=(await request(genreHost,'/admin','GET',undefined,true)).body.genreReports.filter((item:any)=>item.reason===report.reason);
+  eq(reviewed.length,0);
+  let genrePoints=4;
+  for(let round=1;round<8;round++){
+    await genreAct(genreHost,'next');
+    const card=(await readGenre()).deck[round];
+    if(round===1)await genreAct(genreGuest,'submit',{video:'https://youtu.be/EFGH1234XYZ',official:true});
+    const picks=card.options.filter((choice:any)=>choice.role!=='unmatched').map((choice:any)=>choice.genre);
+    await genreAct(genreHost,'answer',{genres:picks});
+    if(round===1){
+      await sql`UPDATE rooms SET state=jsonb_set(state,'{detective,deadline}','0'::jsonb) WHERE code=${genre.code}`;
+      await worker.scheduled({},env);
+      eq((await readGenre()).sample,undefined);
+      genre=(await request(genreGuest,genrePath)).body;
+      eq(genre.detective.outcomes[round].own,null);
+    }else await genreAct(genreGuest,'answer',{genres:genre.detective.current.options});
+    const result=(await request(genreHost,genrePath)).body.detective.outcomes[round];
+    genrePoints+=result.available;
+    eq(result.own.points,result.available);
+  }
+  eq(genre.phase,'finished');
+  const storedGenre=JSON.stringify(await readGenre());
+  assert.doesNotMatch(storedGenre,/abcd1234XYZ|EFGH1234XYZ/);checks++;
+  eq((await sql`SELECT score,rounds,won,mode FROM results WHERE match_id=${genreMatch} ORDER BY score DESC`)
+    .map(row=>[row.score,row.rounds,row.won,row.mode]),[[genrePoints,8,true,'genre-detective'],[0,8,false,'genre-detective']]);
+  const genreStats=(await request(genreHost,'/me')).body.stats;
+  eq(genreStats.genreGames,1);eq(genreStats.genrePoints,genrePoints);
+  const previousStats=(await request(a,'/me')).body.stats;
+  eq(previousStats.comparisonGames,1);eq(previousStats.comparisonPoints,7);
   const legacy=await newClient('Legacy fixture'),oldId=crypto.randomUUID(),oldInput=seedContributions[0];
   try{
     await sql`INSERT INTO contributions (id,author_id,body,fingerprint) VALUES(${oldId},${legacy.id},${JSON.stringify(oldInput)}::jsonb,${crypto.randomUUID()})`;
@@ -404,5 +497,5 @@ try{
   finally{await sql`DELETE FROM profiles WHERE id=${linked.id}`;}
   console.log(`${checks} integration assertions passed: real isolated PostgreSQL, bilingual profile/error persistence, concurrent votes/edits, moderation, rights, reports, deletion, reload, localized SEO and signed central sign-out.`);
 }finally{
-  for(const client of [a!,b!,c!].filter(Boolean)){try{await request(client,'/me','DELETE',{confirm:'DELETE'});}catch{}}
+  for(const client of [a!,b!,c!,genreHost!,genreGuest!].filter(Boolean)){try{await request(client,'/me','DELETE',{confirm:'DELETE'});}catch{}}
 }

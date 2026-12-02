@@ -1,4 +1,4 @@
-export const gameModes = ['song-battle', 'blind-ranking', 'playlist-challenge', 'music-timeline', 'higher-or-lower'] as const;
+export const gameModes = ['song-battle', 'blind-ranking', 'playlist-challenge', 'music-timeline', 'higher-or-lower', 'genre-detective'] as const;
 export type GameMode = typeof gameModes[number];
 
 export const playlistTopics = ['roadtrip', 'credits', 'motivation', 'genreShift', 'mustHear', 'custom'] as const;
@@ -10,3 +10,5 @@ export type ScoredDifficulty = typeof scoredDifficulty[number];
 export const timelineLengths = [3, 5] as const;
 
 export const comparisonLengths = [3, 5, 8] as const;
+
+export const genreLengths = [3, 5, 8] as const;
