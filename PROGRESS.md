@@ -21,8 +21,16 @@ und Worker-Build bestanden. Der Browsertest spielte ein Team- und ein
 Solobrett vollständig durch, mit Deutsch und Tastatur bei 1280 px sowie
 Englisch und Touch bei 320 px. Geprüft sind Timeouts und Passen, atomare
 Teamantworten, Nachladen eines Raums, Sprachwechsel mit Textentwurf,
-Punkte, Quellen und Profilergebnisse. Migration 015 läuft in QA.
-Deployment und Live-Kontrolle folgen. Danach beginnt Music Connections.
+Punkte, Quellen und Profilergebnisse.
+
+Produktion: Release `bd7f490`, Worker `bc7623b9-00ff-4a7d-8c24-990de677e671`.
+[Release-Prüfung](https://github.com/manuelk2607/Music-Worlds/actions/runs/46954541465)
+mit 422 DB-Prüfungen, Worlds-Anmeldung mit QA-Profil, Migration 015 und
+Live-Smoke bestanden. Der separat wiederholte Live-Check bestätigte
+beide Sprachen, die Dateien dieses Releases und die Worlds-Anmeldung.
+
+Nächstes Paket ist Music Connections mit beiden Rätselvarianten,
+begrenzten Fehlversuchen und überprüften Gruppenzuordnungen.
 
 ## Acht neue Musikspiele – Paket 6: Genre Detective
 
