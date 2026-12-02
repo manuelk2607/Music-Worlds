@@ -19,13 +19,23 @@ Einordnungen zur Moderation melden. Nur Punkte und die hierfür benötigten
 Moderationsdaten bleiben dauerhaft erhalten. Migration 014 registriert
 den Spielmodus und erweitert die Moderation.
 
-53 Unit-Tests, Typprüfung, Lint, Audit und Worker-Build bestanden.
+53 Unit-Tests, 358 isolierte PostgreSQL-Prüfungen, Typprüfung, Lint, Audit
+und Worker-Build bestanden.
 Chromium prüfte Deutsch mit Tastatur bei 1280 px und Englisch mit Touch
 bei 320 px. Ein Mehrspieler-Spiel mit allen acht Karten und ein Solospiel
 bestätigten Teilpunkte, Reload, Sprachwechsel, Meldungen, Hörlink-Bereinigung
-und persistente Profilpunkte. Genre Detective baut auf dem veröffentlichten
-Worlds-Anmeldeverfahren auf. Deployment und Live-Kontrolle stehen aus,
-danach folgt Music Jeopardy.
+und persistente Profilpunkte.
+
+Produktion: Release `84c86bd`, Worker `8a2bdb30-c5d8-4434-8560-cb99a22a67e0`.
+Der [Release-Lauf](https://github.com/manuelk2607/Music-Worlds/actions/runs/46950880735)
+prüfte die Worlds-Anmeldung mit einem bestehenden QA-Profil, spielte
+Migration 014 ein und prüfte den veröffentlichten Worker. Die erneute
+Live-Kontrolle bestätigte beide Sprachen, die Dateien dieses Releases und
+die verpflichtende Worlds-Anmeldung. Die eingeschränkte Datenbankrolle
+kann Genremeldungen lesen, anlegen und ihren Status ändern.
+
+Nächstes Paket ist Music Jeopardy mit Solo- und Teamspiel, einem Brett mit
+Kategorien und Punktestufen sowie belegten Text- und Auswahlfragen.
 
 ## Abschluss der Worlds-Umstellung
 
