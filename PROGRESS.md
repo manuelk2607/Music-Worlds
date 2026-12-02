@@ -1,5 +1,29 @@
 # Music-Worlds — Fortschritt
 
+## Acht neue Musikspiele – Paket 4: Music Timeline
+
+Stand 02.12.2026. Solo und im privaten Raum für bis zu zehn Personen spielbar.
+Alle erhalten dieselben zufällig gezogenen Alben und beginnen mit demselben
+Startalbum. Jede Person baut eine eigene Zeitachse. Richtige Platzierungen
+erweitern sie und zählen zwei Punkte. Jede dritte richtige Antwort in Folge
+bringt einen Bonuspunkt. Falsche oder verpasste Antworten beenden die Serie.
+Bei gleichem Erscheinungstag zählt jede chronologisch gültige Position.
+
+Die Spielleitung wählt den Zeitraum, drei oder fünf Runden und 60 oder 30
+Sekunden pro Album. Die Auflösung zeigt die Originalausgabe im genannten
+Markt und ihre Quelle. 34 geprüfte Alben aus offiziellen Diskografien und
+Veröffentlichungsarchiven sind verfügbar. Die Quellenprüfung und das
+Ergänzen weiterer Alben sind in `docs/RIGHTS.md` dokumentiert. Die
+Ablage verwendet dieselben Profile, Räume, Ergebnisse und Bestenlisten.
+Migration 012 ergänzt die Spieldefinition.
+
+44 Unit-Tests, 224 isolierte PostgreSQL-Prüfungen, Typprüfung, Lint, Audit
+und Worker-Build bestanden. Chromium prüfte Deutsch mit Tastatur bei
+1280 px und Englisch mit Touch bei 320 px. Ein Zweipersonenspiel und ein
+Solospiel bestätigten Zeitachsen, Reload, Sprachwechsel mit gespeichertem
+Spielzustand, lokale Datumsdarstellung, Quellen, Serienbonus und Profilpunkte.
+Die Spielräume wurden in QA getestet. Produktionsveröffentlichung ausstehend.
+
 ## Acht neue Musikspiele – Paket 3: Playlist Challenge
 
 Stand 02.12.2026. Spielbar in privaten Räumen für zwei bis zehn Personen.

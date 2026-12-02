@@ -83,3 +83,39 @@ Einreicher und aggregierte Ergebnisse bleiben bis zur normalen Raumlöschung
 (24 Stunden) sichtbar. Dauerhafte Ergebnisse speichern den Modus, die
 Punktzahl, die Rundenanzahl und den Siegstatus. Ein Wiederherstellungsstand
 der Datenbank kann eine frühere Momentaufnahme enthalten.
+
+## Music Timeline – Erscheinungsdaten
+
+Der Anfangsbestand enthält 34 handverlesene Albumtitel, Künstlerangaben und
+tagesgenaue Originalveröffentlichungen für Großbritannien oder Schweden.
+Die Auflösung verlinkt den Nachweis für die jeweilige Ausgabe. So zählt bei
+„Meddle“ der 5. November 1971 für Großbritannien. Der US-Termin vom
+30. Oktober beschreibt eine andere Veröffentlichung. Bei „Voyage“ belegt
+das offizielle britische Vinyl-Angebot den 5. November 2021.
+[The Beatles](https://www.thebeatles.com/albums) ·
+[Pink Floyd, Chronik 1971](https://archive.pinkfloyd.com/history/timeline_1971) ·
+[ABBA, Diskografie](https://abbasite.com/discography/) ·
+[ABBA, britische Originalausgabe](https://shop.abbasite.com/products/voyage-vinyl-lp) ·
+[Depeche Mode, Archiv](https://archives.depechemode.com/discography/albums/).
+
+MusicBrainz unterscheidet ein Albumkonzept als Release Group von konkreten
+Ausgaben mit eigenem Datum und Markt. Kernmetadaten stehen unter CC0.
+Für ergänzende Daten gelten die veröffentlichten Lizenzbedingungen.
+Die kostenfreie öffentliche API ist für nichtkommerzielle Nutzung vorgesehen,
+setzt einen aussagekräftigen User-Agent voraus und begrenzt öffentliche
+Anfragen auf eine pro Sekunde. Music Timeline verwendet redaktionell
+geprüfte Einzeldaten aus offiziellen Diskografien und ruft im Betrieb
+keine externe Metadaten-API auf.
+[Ausgaben](https://musicbrainz.org/doc/Release) ·
+[Release Groups](https://musicbrainz.org/doc/Release_Group) ·
+[Datenlizenzen](https://musicbrainz.org/doc/About/Data_License) ·
+[API-Nutzung](https://musicbrainz.org/doc/MusicBrainz_API/FAQ) ·
+[API-Limits](https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting).
+
+Für neue Alben in `src/core/timeline-releases.ts` die Originalausgabe
+für einen konkreten Markt anhand einer überprüfbaren Quelle belegen.
+Remaster, Wiederveröffentlichungen und Veröffentlichungen mit unklarem Tag
+bleiben außerhalb des aktuellen Kartenbestands. Das Spiel speichert Titel,
+Namen und Erscheinungsdaten im Raum und verwendet keine Musikdateien,
+Cover oder Liedtexte. Abgeschlossene Ergebnisse nutzen die bestehende
+dauerhafte Punktestatistik.
