@@ -119,3 +119,31 @@ bleiben außerhalb des aktuellen Kartenbestands. Das Spiel speichert Titel,
 Namen und Erscheinungsdaten im Raum und verwendet keine Musikdateien,
 Cover oder Liedtexte. Abgeschlossene Ergebnisse nutzen die bestehende
 dauerhafte Punktestatistik.
+
+## Higher or Lower – Vergleichswerte
+
+Die zeitlichen Fragen vergleichen belegte Originalausgaben im angezeigten
+Markt. Die Debütfragen verwenden das erste Studioalbum von The Beatles,
+Pink Floyd, ABBA und Depeche Mode. Bei ABBA zählt das unter dem damaligen
+Bandnamen erschienene Album „Ring Ring“. Titelfragen zählen die Stücke
+der regulären Original-Vinylausgabe im genannten Markt. Sondereditionen,
+Bonustitel und uneindeutig getrennte Interludes bleiben außerhalb des
+Startbestands. Gleiche Werte werden nie als Vergleich angeboten.
+[The Beatles, Debüt](https://www.thebeatles.com/please-please-me) ·
+[Pink Floyd, britische Diskografie](https://archive.pinkfloyd.com/history/timeline_1967) ·
+[ABBA, Studioalben](https://abbasite.com/articles/abbas-studio-albums-for-the-first-time-on-coloured-vinyl/) ·
+[Depeche Mode, britische Ausgaben](https://archives.depechemode.com/discography/albums/01_speakandspell.html) ·
+[Rhino, Depeche Modes Debüt](https://www.rhino.com/product/speak-spell).
+
+Die Veröffentlichung von „The Wall“ zählt 26 Titel auf vier Seiten.
+Die Bandseite führt „The Trial“ als eigenen Titel mit uneinheitlicher
+Seitennummerierung. Die offizielle Vinylauflage listet ihn separat.
+„Let It Be“ zählt zwölf Titel des ursprünglichen Albums.
+[Pink Floyd, Diskografie](https://www.pinkfloyd.com/albums/the-wall/) ·
+[Pink Floyd, Vinyl-Titelliste](https://shop.pinkfloyd.com/products/pink-floyd-the-wall-lp-180-gram) ·
+[The Beatles, Originalalbum und Neuauflagen](https://www.thebeatles.com/beatles-get-back-to-let-it-be-special-edition-releases).
+
+`src/core/comparison-facts.ts` enthält die zusätzlichen Debüt- und Titelzahlen
+sowie die Quellen. Bei neuen Datensätzen den Markt und die genaue Ausgabe
+belegen. Pro Frage werden nur gleiche Maßeinheiten verglichen. Das Spiel
+speichert Namen, Daten und Zahlen. Quellenlinks erscheinen bei der Auflösung.

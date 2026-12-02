@@ -1,5 +1,30 @@
 # Music-Worlds — Fortschritt
 
+## Acht neue Musikspiele – Paket 5: Higher or Lower
+
+Stand 02.12.2026. Solo und im privaten Raum für bis zu zehn Personen spielbar.
+Je Runde steht der Wert des ersten Albums fest. Die Spieler schätzen den Wert
+des zweiten Albums. Drei Kategorien wechseln sich ab: Originaldaten,
+Debütalben und die Titelzahl regulärer Original-Vinylausgaben. Gleiche Werte
+werden nie verglichen. Die Auflösung zeigt beide Werte und verlinkt beide
+Quellen. Der Startbestand umfasst 34 Erscheinungsdaten, vier Debütdaten und
+acht Titelzahlen. Ausgabe und Markt sind verbindlich, siehe `docs/RIGHTS.md`.
+
+Die Spielleitung wählt drei, fünf oder acht Runden. Standard gibt 60 Sekunden,
+Expert 30 Sekunden und kleinere Abstände zwischen den Werten. Zwei Punkte pro
+richtiger Antwort und ein Bonuspunkt bei jeder dritten richtigen Antwort in
+Folge. Reload und Sprachwechsel erhalten die abgegebene Antwort. Die gewohnte
+Rundensteuerung, Statistik und Bestenliste verwenden dieselben Räume und
+Profile. Music Timeline und Higher or Lower teilen Fristen, Serienwertung
+und Ergebnisabschluss. Migration 013 ergänzt die Spieldefinition.
+
+48 Unit-Tests, 279 isolierte PostgreSQL-Prüfungen, Typprüfung, Lint, Audit
+und Worker-Build bestanden. Chromium prüfte Deutsch mit Tastatur bei 1280 px
+und Englisch mit Touch bei 320 px. Ein Zweipersonenspiel und ein Solospiel
+bestätigten alle drei Fragearten, verdeckte Antworten, Reload, Sprache,
+Datumsformat, zitierte Auflösungen und persistente Punkte.
+Produktionsveröffentlichung ausstehend.
+
 ## Acht neue Musikspiele – Paket 4: Music Timeline
 
 Stand 02.12.2026. Solo und im privaten Raum für bis zu zehn Personen spielbar.

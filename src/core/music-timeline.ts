@@ -1,15 +1,16 @@
 import { AppError } from '../domain';
 import { fail, roomSummary, shuffle, type Action, type Room } from './game';
-import { timelineDifficulty, timelineLengths, timelinePeriods } from './game-options';
+import { scoredDifficulty, timelineLengths, timelinePeriods } from './game-options';
+import { allAnswered, awardStreak, beginScoredMatch, completeScoredRound, leaveScoredRoom, openTimedRound, type Streak } from './scored-round';
 import { timelineReleases, type TimelineRelease } from './timeline-releases';
 
 type Settings = {
   period: typeof timelinePeriods[number];
-  difficulty: typeof timelineDifficulty[number];
+  difficulty: typeof scoredDifficulty[number];
   rounds: number;
 };
 type TimelineAction = Action & { timelineSettings?: Settings };
-type Progress = { board: number[]; streak: number; bestStreak: number; correct: number };
+type Progress = Streak & { board: number[] };
 type Placement = { correct: boolean; points: number; streak: number; slot: number | null };
 type Outcome = { release: TimelineRelease; own: Placement | null };
 export type Timeline = {
@@ -37,35 +38,21 @@ export function fitsTimelineSlot(dates: readonly string[], target: string, slot:
     (slot === 0 || dates[slot - 1] <= target) && (slot === dates.length || target <= dates[slot]);
 }
 function next(r: Room, t: Timeline, now: number) {
-  r.roundIndex++;
-  r.phase = 'voting';
-  t.moves = {};
-  t.deadline = Math.min(r.expires, now + (t.settings.difficulty === 'expert' ? 30_000 : 60_000));
+  openTimedRound(r, t, t.settings.difficulty === 'expert' ? 30 : 60, now);
 }
 function reveal(r: Room, t: Timeline) {
   const target = t.releases[r.roundIndex + 1], placements: Record<string, Placement> = {};
   for (const player of r.players) {
     const index = t.moves[player.id], progress = t.progress[player.id];
     const correct = fitsTimelineSlot(progress.board.map(card => t.releases[card].date), target.date, index);
-    progress.streak = correct ? progress.streak + 1 : 0;
-    progress.bestStreak = Math.max(progress.bestStreak, progress.streak);
-    if (correct) {
-      progress.board.splice(index, 0, r.roundIndex + 1);
-      progress.correct++;
-    }
-    const points = correct ? 2 + Number(progress.streak % 3 === 0) : 0;
+    if (correct) progress.board.splice(index, 0, r.roundIndex + 1);
+    const points = awardStreak(progress, correct);
     player.score += points;
     placements[player.id] = { correct, points, streak: progress.streak, slot: index ?? null };
   }
   t.outcomes.push(placements);
-  if (r.roundIndex + 1 < t.settings.rounds) {
-    r.phase = 'reveal';
-    return;
-  }
-  r.phase = 'finished';
-  r.history = [...r.history, { match: r.match, scores: structuredClone(r.players) }].slice(-10);
+  completeScoredRound(r, t.settings.rounds);
 }
-const allPlaced = (r: Room, t: Timeline) => r.players.every(player => Object.hasOwn(t.moves, player.id));
 
 export function tickTimeline(r: Room, now = Date.now()) {
   const t = r.timeline!;
@@ -78,14 +65,12 @@ export function actTimeline(r: Room, id: string, a: TimelineAction, now = Date.n
   const t = r.timeline!;
   fail(r.players.some(player => player.id === id), 'error.member', 403);
   if (a.action === 'leave') {
-    r.players = r.players.filter(player => player.id !== id);
-    if (r.host === id) r.host = r.players[0]?.id || '';
-    delete t.moves[id];
+    leaveScoredRoom(r, t.moves, id);
     if (!r.players.length && (r.phase === 'voting' || r.phase === 'reveal')) {
       r.timeline = initial(t.settings);
       r.roundIndex = -1;
       r.phase = 'aborted';
-    } else if (r.phase === 'voting' && allPlaced(r, t)) reveal(r, t);
+    } else if (r.phase === 'voting' && allAnswered(r, t.moves)) reveal(r, t);
     return;
   }
   fail(a.match === r.match, 'error.staleGame');
@@ -96,7 +81,7 @@ export function actTimeline(r: Room, id: string, a: TimelineAction, now = Date.n
     const slot = Number(a.answer);
     fail(a.answer && /^\d$/.test(a.answer) && slot <= t.progress[id].board.length, 'error.choiceInvalid', 400);
     t.moves[id] = slot;
-    if (allPlaced(r, t)) reveal(r, t);
+    if (allAnswered(r, t.moves)) reveal(r, t);
     return;
   }
   fail(r.host === id, 'error.hostOnly', 403);
@@ -104,7 +89,7 @@ export function actTimeline(r: Room, id: string, a: TimelineAction, now = Date.n
     case 'settings': {
       fail(r.phase === 'lobby', 'error.settingsLobby');
       const s = a.timelineSettings;
-      fail(s && timelinePeriods.includes(s.period) && timelineDifficulty.includes(s.difficulty) &&
+      fail(s && timelinePeriods.includes(s.period) && scoredDifficulty.includes(s.difficulty) &&
         timelineLengths.some(rounds => rounds === s.rounds), 'error.settingsInvalid', 400);
       t.settings = s!;
       return;
@@ -115,9 +100,7 @@ export function actTimeline(r: Room, id: string, a: TimelineAction, now = Date.n
       fail(pool.length >= t.settings.rounds + 1, 'timeline.notEnough', 409, { count: pool.length });
       t.releases = shuffle(pool).slice(0, t.settings.rounds + 1);
       t.progress = Object.fromEntries(r.players.map(player => [player.id, { board: [0], streak: 0, bestStreak: 0, correct: 0 }]));
-      r.players.forEach(player => player.score = 0);
-      r.match = crypto.randomUUID();
-      r.roundIndex = -1;
+      beginScoredMatch(r);
       next(r, t, now);
       return;
     }

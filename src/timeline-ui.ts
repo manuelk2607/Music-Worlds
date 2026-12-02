@@ -1,4 +1,4 @@
-import { timelineDifficulty, timelineLengths, timelinePeriods } from './core/game-options';
+import { scoredDifficulty, timelineLengths, timelinePeriods } from './core/game-options';
 import type { timelineView } from './core/music-timeline';
 import type { TimelineRelease } from './core/timeline-releases';
 import { date, type Locale } from './i18n';
@@ -20,20 +20,20 @@ export function timelineContent(r: TimelineRoom, host: boolean, locale: Locale, 
   const evidence = (release: TimelineRelease) =>
     `<a href="${esc(release.source)}" rel="noopener noreferrer" target="_blank" class="button small ghost">${tr('timeline.source')}</a>`;
   const feedback = ({ own }: TimelineRoom['timeline']['outcomes'][number]) =>
-    own?.correct ? tr('timeline.awarded', { points: n(own.points), streak: n(own.streak) }) :
+    own?.correct ? tr('scored.awarded', { points: n(own.points), streak: n(own.streak) }) :
       tr(own?.slot != null ? 'timeline.incorrect' : 'timeline.timedOut');
   if (r.phase === 'lobby') {
     return `<h2>${tr('room.lobbyTitle')}</h2><p>${tr('timeline.description')}</p><p>${tr('timeline.rule')}</p>
       ${host ? `<form id="timeline-settings"><div class="form-grid">
         <label>${tr('timeline.period')}<select name="period">${timelinePeriods.map(period =>
           `<option value="${period}" ${period === settings.period ? 'selected' : ''}>${tr(`timeline.period.${period}`)}</option>`).join('')}</select></label>
-        <label>${tr('timeline.difficulty')}<select name="difficulty">${timelineDifficulty.map(difficulty =>
-          `<option value="${difficulty}" ${difficulty === settings.difficulty ? 'selected' : ''}>${tr(`timeline.difficulty.${difficulty}`)}</option>`).join('')}</select></label>
+        <label>${tr('scored.difficulty')}<select name="difficulty">${scoredDifficulty.map(difficulty =>
+          `<option value="${difficulty}" ${difficulty === settings.difficulty ? 'selected' : ''}>${tr(`scored.difficulty.${difficulty}`)}</option>`).join('')}</select></label>
         <label>${tr('room.rounds')}<select name="rounds">${timelineLengths.map(rounds =>
           `<option value="${rounds}" ${rounds === settings.rounds ? 'selected' : ''}>${n(rounds)}</option>`).join('')}</select></label>
       </div><button class="small ghost">${tr('room.saveSettings')}</button></form>
       ${button('start', 'room.start')}` :
-      `<p>${tr(`timeline.period.${settings.period}`)} · ${tr(`timeline.difficulty.${settings.difficulty}`)}</p><p>${tr('room.waitHost')}</p>`}`;
+      `<p>${tr(`timeline.period.${settings.period}`)} · ${tr(`scored.difficulty.${settings.difficulty}`)}</p><p>${tr('room.waitHost')}</p>`}`;
   }
   if (r.phase === 'aborted') return `<h2>${tr('battle.aborted')}</h2><p>${tr('timeline.aborted')}</p>${rematch}`;
 
@@ -43,7 +43,7 @@ export function timelineContent(r: TimelineRoom, host: boolean, locale: Locale, 
     const before = board[index - 1], after = board[index];
     const label = before && after ? tr('timeline.between', { before: esc(before.title), after: esc(after.title) }) :
       before ? tr('timeline.after', { title: esc(before.title) }) : tr('timeline.before', { title: esc(after.title) });
-    return `<button class="ghost timeline-slot ${timeline.ownSlot === index ? 'selected' : ''}" data-battle-answer="${index}" data-timeline-round="${esc(r.match)}:${r.roundIndex}" ${locked ? 'disabled' : ''}>${label}</button>`;
+    return `<button class="ghost timeline-slot ${timeline.ownSlot === index ? 'selected' : ''}" data-battle-answer="${index}" data-scored-round="${esc(r.match)}:${r.roundIndex}" ${locked ? 'disabled' : ''}>${label}</button>`;
   };
   const boardHTML = `<h3>${tr('timeline.board')}</h3><ol class="timeline-board">
     ${board.map((release, index) => `<li>${voting ? slot(index) : ''}
@@ -57,8 +57,8 @@ export function timelineContent(r: TimelineRoom, host: boolean, locale: Locale, 
       ${latest ? `<p>${subject(latest.release)} · ${published(latest.release)}. ${feedback(latest)}</p>` : ''}
       <ul class="battle-results timeline-results">${sorted.map(player => `<li>
         <strong><bdi>${esc(player.name)}</bdi></strong>
-        <span>${n(player.score)} ${tr(player.score === 1 ? 'profile.pointOne' : 'profile.pointMany')} · ${tr('timeline.correctCount', { count: n(player.correct), total: n(settings.rounds) })}</span>
-        <span>${tr('timeline.bestStreak', { count: n(player.bestStreak) })}</span>
+        <span>${n(player.score)} ${tr(player.score === 1 ? 'profile.pointOne' : 'profile.pointMany')} · ${tr('scored.correctCount', { count: n(player.correct), total: n(settings.rounds) })}</span>
+        <span>${tr('scored.bestStreak', { count: n(player.bestStreak) })}</span>
         ${top && player.score === top ? `<span class="pill green">${tr('playlist.winner')}</span>` : ''}
       </li>`).join('')}</ul>
       ${boardHTML}<details><summary>${tr('timeline.allDates')}</summary>

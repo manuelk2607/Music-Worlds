@@ -283,6 +283,68 @@ try{
   await timelineAct(a,'start');
   await timelineAct(a,'abort');eq(timeline.phase,'aborted');eq(timeline.timeline.board,[]);
   eq((await request(a,'/me')).body.stats.timelineGames,1);
+  const comparisonRoom=await request(a,'/rooms','POST',{mode:'higher-or-lower'});
+  eq(comparisonRoom.status,201);
+  let comparison=comparisonRoom.body;
+  const comparisonPath='/rooms/'+comparison.code;
+  const compareRequest=(client:Client,action:string,extra:Record<string,unknown>={})=>
+    request(client,comparisonPath+'/action','POST',{version:comparison.version,match:comparison.match,
+      round:comparison.roundIndex,action,...extra});
+  const compareAct=async(client:Client,action:string,extra:Record<string,unknown>={})=>{
+    const response=await compareRequest(client,action,extra);
+    eq(response.status,200);comparison=response.body;
+  };
+  eq(comparison.mode,'higher-or-lower');
+  eq((await request(c,comparisonPath)).status,403);
+  const comparisonJoin=await request(b,comparisonPath+'/join','POST',{});
+  eq(comparisonJoin.status,200);comparison=comparisonJoin.body;
+  const denied=await compareRequest({...b,language:'en'},'settings',{comparisonSettings:{difficulty:'expert',rounds:3}});
+  eq(denied.status,403);eq(denied.body.error,t('en','error.hostOnly'));
+  await compareAct(a,'settings',{comparisonSettings:{difficulty:'expert',rounds:3}});
+  await compareAct(a,'start');eq(comparison.phase,'voting');
+  const comparisonMatch=comparison.match;
+  const compareDirection=async()=>{
+    const [stored]=await sql`SELECT state FROM rooms WHERE code=${comparison.code}`;
+    const {reference,candidate}=stored.state.comparisons.deck[comparison.roundIndex];
+    return candidate.value>reference.value?'higher':'lower';
+  };
+  const answeredMetrics=new Set<string>();
+  for(let round=0;round<3;round++){
+    eq(Object.keys(comparison.comparisons.current.candidate).sort(),['artist','market','title']);
+    eq(Object.keys(comparison.comparisons.current.reference).sort(),['artist','market','title','value']);
+    answeredMetrics.add(comparison.comparisons.current.metric);
+    const answer=await compareDirection();
+    if(round===0){
+      const invalid=await compareRequest(a,'answer',{answer:'same'});
+      eq(invalid.status,400);eq(invalid.body.error,t('de','error.choiceInvalid'));
+      const race=await Promise.all([compareRequest(a,'answer',{answer}),compareRequest(a,'answer',{answer})]);
+      eq(race.map(response=>response.status).sort(),[200,409]);
+      comparison=(await request(a,comparisonPath)).body;
+      eq(comparison.comparisons.own,answer);
+      const friendView=(await request(b,comparisonPath)).body.comparisons;
+      eq(friendView.own,undefined);eq(friendView.answered,1);
+      const duplicate=await compareRequest(a,'answer',{answer});
+      eq(duplicate.status,409);eq(duplicate.body.error,t('de','error.alreadyAnswered'));
+    }else await compareAct(a,'answer',{answer});
+    await compareAct(b,'answer',{answer:answer==='higher'?'lower':'higher'});
+    const result=comparison.comparisons.outcomes.at(-1);
+    eq(result.own.correct,false);eq(result.correct,answer);
+    assert.ok(result.comparison.reference.source&&result.comparison.candidate.source);checks++;
+    if(round<2)await compareAct(a,'next');
+  }
+  eq([...answeredMetrics].sort(),['debut','release','tracks']);
+  eq(comparison.phase,'finished');
+  eq(comparison.comparisons.playerResults.map((item:{score:number;bestStreak:number})=>[item.score,item.bestStreak]),[[7,3],[0,0]]);
+  eq((await sql`SELECT score,rounds,won,mode FROM results WHERE match_id=${comparisonMatch} ORDER BY score DESC`)
+    .map(row=>[row.score,row.rounds,row.won,row.mode]),[[7,3,true,'higher-or-lower'],[0,3,false,'higher-or-lower']]);
+  const comparisonStats=(await request(a,'/me')).body.stats;
+  eq(comparisonStats.comparisonGames,1);eq(comparisonStats.comparisonPoints,7);
+  eq(comparisonStats.timelineGames,1);eq(comparisonStats.timelinePoints,7);
+  await compareAct(a,'rematch');
+  eq(comparison.phase,'lobby');eq(comparison.comparisons.outcomes,[]);
+  await compareAct(a,'start');
+  await compareAct(a,'abort');eq(comparison.phase,'aborted');eq(comparison.comparisons.current,null);
+  eq((await request(a,'/me')).body.stats.comparisonGames,1);
   const legacy=await newClient('Legacy fixture'),oldId=crypto.randomUUID(),oldInput=seedContributions[0];
   try{
     await sql`INSERT INTO contributions (id,author_id,body,fingerprint) VALUES(${oldId},${legacy.id},${JSON.stringify(oldInput)}::jsonb,${crypto.randomUUID()})`;
