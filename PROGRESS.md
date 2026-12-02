@@ -11,9 +11,12 @@ Anmeldung und die Music-Worlds-Sitzung. Der isolierte Gastmodus bleibt für
 automatisierte Spiel- und Übernahmetests verfügbar.
 
 48 Unit-Tests, Typprüfung, Lint und Worker-Dry-Run bestanden. Der
-Veröffentlichungslauf prüft mit einer gültigen alten Test-Gastsitzung,
-dass ausschließlich die Worlds-Sitzung das Musikprofil öffnen kann.
-Keine neue Datenbankmigration für diese Umstellung.
+[Veröffentlichungslauf](https://github.com/manuelk2607/Music-Worlds/actions/runs/46888919480)
+prüfte mit einer gültigen alten Test-Gastsitzung, dass ausschließlich die
+Worlds-Sitzung das Musikprofil öffnen kann. Die Live-Nachkontrolle zeigte
+Worlds aktiv, Gastmodus aus, HTTP 403 für den früheren Sitzungsendpunkt
+und HTTP 401 für anonyme Profildaten. `6afa2ae` läuft als Worker-Version
+`5e34ad1c-aa11-4d1c-991e-064358ac60de`. Keine neue Datenbankmigration.
 
 ## Acht neue Musikspiele – Paket 5: Higher or Lower
 
