@@ -2,7 +2,7 @@
 
 ## Acht neue Musikspiele – Paket 3: Playlist Challenge
 
-Stand 01.12.2026. Spielbar in privaten Räumen für zwei bis zehn Personen.
+Stand 02.12.2026. Spielbar in privaten Räumen für zwei bis zehn Personen.
 Die Spielleitung wählt eines von fünf Themen oder gibt ein eigenes Thema an.
 Pro Person ist ein bestätigter offizieller YouTube-Link möglich. Die Vorschläge
 erscheinen erst in der Abstimmung in zufälliger Reihenfolge und tragen bis
@@ -39,7 +39,15 @@ Wiederholungslogik. Drei neue Integrationsprüfungen bestätigen die
 Release-Kennung an HTML, Sitemap und robots.txt (169 Assertions insgesamt).
 Die Development-Abhängigkeiten `minimatch` und `ws` erhielten ihre
 Sicherheitsupdates. Das anschließende Audit meldete keine Befunde.
-Danach folgt Music Timeline.
+Produktion: Anwendung `5a87905`, Release `bf5658e`, Worker
+`2c13e984-2b66-48b7-a21f-aebb64f6b97b`.
+[Release-Prüfung](https://github.com/manuelk2607/Music-Worlds/actions/runs/46774543665)
+mit Worlds-Anmeldung in QA sowie extern wiederholtem Produktions-Smoke
+bestanden. Beide Sprachen, Release-Kennungen, Browserdateien, Anmeldung,
+Katalog und Zugriffsschutz live bestätigt. Ganze Spiele liefen in QA.
+
+Nächstes Paket ist Music Timeline. Zuerst veröffentlichungsgenaue, belegte
+Albumdaten und eine Platzierungsregel für gleiche Tage festlegen.
 
 ## Acht neue Musikspiele – Paket 2: Blind Ranking
 
