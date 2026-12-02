@@ -8,6 +8,7 @@ import worker,{type Env} from '../src/worker';
 import {t} from '../src/i18n';
 import {hubConfig} from '../src/worlds-auth';
 import {timelineReleases} from '../src/core/timeline-releases';
+import {jeopardyQuestion,jeopardyQuestionIds} from '../src/core/jeopardy-questions';
 import {seedContributions} from '../src/seed-data';
 import {migrate} from './migrate';
 import {seed} from './seed';
@@ -33,6 +34,7 @@ async function newClient(name:string,language:'de'|'en'='de'){
   eq(r.status,201);return {...client,cookie:r.cookie,id:r.body.id};
 }
 let a:Client,b:Client,c:Client,genreHost:Client,genreGuest:Client;
+const quizPlayers:Client[]=[];
 async function checkCentralSignOut(linked:Client,unrelated:Client){
   const pair=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);
   const {kty,crv,x}=await crypto.subtle.exportKey('jwk',pair.publicKey);
@@ -438,6 +440,81 @@ try{
   eq(genreStats.genreGames,1);eq(genreStats.genrePoints,genrePoints);
   const previousStats=(await request(a,'/me')).body.stats;
   eq(previousStats.comparisonGames,1);eq(previousStats.comparisonPoints,7);
+  for(const name of ['Integration Quiz Host','Integration Quiz Opponent','Integration Quiz Teammate'])
+    quizPlayers.push(await newClient(name,name.endsWith('Opponent')?'en':'de'));
+  const [quizHost,quizOpponent,quizTeammate]=quizPlayers;
+  const quizRoom=await request(quizHost,'/rooms','POST',{mode:'music-jeopardy'});
+  eq(quizRoom.status,201);
+  let quiz=quizRoom.body;
+  const quizPath='/rooms/'+quiz.code;
+  const quizRequest=(client:Client,action:string,extra:Record<string,unknown>={})=>
+    request(client,quizPath+'/action','POST',{version:quiz.version,match:quiz.match,round:quiz.roundIndex,action,...extra});
+  const quizAct=async(client:Client,action:string,extra:Record<string,unknown>={})=>{
+    const response=await quizRequest(client,action,extra);
+    eq(response.status,200);quiz=response.body;
+  };
+  eq(quiz.mode,'music-jeopardy');
+  for(const member of [quizOpponent,quizTeammate]){
+    const join=await request(member,quizPath+'/join','POST',{});
+    eq(join.status,200);quiz=join.body;
+  }
+  await quizAct(quizHost,'settings',{jeopardySettings:{categories:2,seconds:30}});
+  await quizAct(quizHost,'start');
+  const quizMatch=quiz.match;
+  eq(quiz.jeopardy.teams.map((team:{members:string[]})=>team.members),[[quizHost.id,quizTeammate.id],[quizOpponent.id]]);
+  const categories=quiz.jeopardy.board.map((item:{category:string})=>item.category);
+  const points=[100,200,300,100,200,300];
+  for(let turn=0;turn<6;turn++){
+    const category=categories[Math.floor(turn/3)],tier=points[turn];
+    const tile={category,points:tier};
+    const member=turn%2===0?quizTeammate:quizOpponent;
+    if(turn===0){
+      const forbidden=await quizRequest(quizOpponent,'pick',{tile});
+      eq(forbidden.status,403);eq(forbidden.body.error,t('en','jeopardy.turnOnly'));
+      eq((await request(c,quizPath)).status,403);
+    }
+    if(turn===1)eq((await quizRequest(quizOpponent,'pick',{tile:{category,points:100}})).status,409);
+    await quizAct(member,'pick',{tile});
+    let question=quiz.jeopardy.current;
+    eq(question.source,undefined);eq(question.copy,undefined);
+    eq(question.deadline>quiz.serverTime,true);
+    const fact=jeopardyQuestion(jeopardyQuestionIds.find(id=>{
+      const fact=jeopardyQuestion(id);
+      return fact.category===category&&fact.points===tier;
+    })!);
+    if(turn===0){
+      const served=await request(quizTeammate,quizPath+'/join','POST',{});
+      eq(served.status,200);quiz=served.body;
+      eq(quiz.jeopardy.current,question);
+      const answer=question.choices.find((item:{label:{en:string}})=>item.label.en===fact.copy.en.answer).id;
+      const race=await Promise.all([quizRequest(quizHost,'answer',{answer}),quizRequest(quizTeammate,'answer',{answer})]);
+      eq(race.map(item=>item.status).sort(),[200,409]);
+      quiz=(await request(quizOpponent,quizPath)).body;
+      eq(quiz.jeopardy.outcomes.length,1);
+      eq(quiz.jeopardy.outcomes[0].copy.de.solution,fact.copy.de.answer);
+      eq(quiz.jeopardy.outcomes[0].source,fact.source);
+    }else if(turn===1){
+      await sql`UPDATE rooms SET state=jsonb_set(state,'{jeopardy,current,deadline}','0'::jsonb) WHERE code=${quiz.code}`;
+      quiz=(await request(quizHost,quizPath)).body;
+      eq(quiz.jeopardy.outcomes.at(-1).result,'expired');
+    }else if(turn===3)await quizAct(member,'pass');
+    else if(turn===4){
+      const wrong=question.choices.find((item:{label:{en:string}})=>item.label.en!==fact.copy.en.answer).id;
+      await quizAct(member,'answer',{answer:wrong});
+      eq(quiz.jeopardy.outcomes.at(-1).result,'incorrect');
+    }else{
+      eq(question.format,'text');eq(question.choices,[]);
+      await quizAct(member,'answer',{answer:fact.copy.en.answer.toUpperCase()});
+    }
+    if(turn<5)await quizAct(quizHost,'next');
+  }
+  eq(quiz.phase,'finished');
+  eq(quiz.jeopardy.teams.map((team:{score:number})=>team.score),[400,300]);
+  eq((await sql`SELECT score,rounds,won,mode FROM results WHERE match_id=${quizMatch} ORDER BY score DESC`)
+    .map(row=>[row.score,row.rounds,row.won,row.mode]),
+    [[400,6,true,'music-jeopardy'],[400,6,true,'music-jeopardy'],[300,6,false,'music-jeopardy']]);
+  const quizStats=(await request(quizTeammate,'/me')).body.stats;
+  eq(quizStats.jeopardyGames,1);eq(quizStats.jeopardyPoints,400);
   const legacy=await newClient('Legacy fixture'),oldId=crypto.randomUUID(),oldInput=seedContributions[0];
   try{
     await sql`INSERT INTO contributions (id,author_id,body,fingerprint) VALUES(${oldId},${legacy.id},${JSON.stringify(oldInput)}::jsonb,${crypto.randomUUID()})`;
@@ -497,5 +574,5 @@ try{
   finally{await sql`DELETE FROM profiles WHERE id=${linked.id}`;}
   console.log(`${checks} integration assertions passed: real isolated PostgreSQL, bilingual profile/error persistence, concurrent votes/edits, moderation, rights, reports, deletion, reload, localized SEO and signed central sign-out.`);
 }finally{
-  for(const client of [a!,b!,c!,genreHost!,genreGuest!].filter(Boolean)){try{await request(client,'/me','DELETE',{confirm:'DELETE'});}catch{}}
+  for(const client of [a!,b!,c!,genreHost!,genreGuest!,...quizPlayers].filter(Boolean)){try{await request(client,'/me','DELETE',{confirm:'DELETE'});}catch{}}
 }

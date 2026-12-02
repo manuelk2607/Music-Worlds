@@ -47,3 +47,15 @@ button.catalog-row{width:100%;border:0;border-top:1px solid var(--line);border-r
 .genre-categories dt{font-weight:700;margin-top:.7rem}
 .genre-categories dd{margin-inline-start:0;overflow-wrap:anywhere}
 .genre-breakdown{padding-inline-start:1.25rem}
+.jeopardy-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.75rem;margin-block:1rem}
+.jeopardy-column{border:1px solid var(--line);border-radius:.85rem;padding:.75rem}
+.jeopardy-column h3{margin:0 0 .6rem;font-size:1rem;overflow-wrap:anywhere}
+.jeopardy-column div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}
+.jeopardy-column button{min-height:44px;min-width:0;padding-inline:.15rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.jeopardy-column button:disabled{opacity:.62}
+.jeopardy-scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.65rem;list-style:none;padding:0;margin-block:1rem}
+.jeopardy-scores li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.25rem .5rem;padding:.7rem;border:1px solid var(--line);border-radius:.85rem}
+.jeopardy-scores small{grid-column:1/-1;overflow-wrap:anywhere}
+#jeopardy-settings,#jeopardy-answer{margin-block:1rem}
+#jeopardy-stage:focus{outline:none}
+[data-jeopardy-focus]{min-height:44px}

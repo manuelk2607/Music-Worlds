@@ -1,5 +1,29 @@
 # Music-Worlds — Fortschritt
 
+## Acht neue Musikspiele – Paket 7: Music Jeopardy
+
+Stand 02.12.2026. Solo oder in zwei Teams mit insgesamt bis zu zehn
+Personen. Die Spielfelder haben drei Punktestufen. Die Spielleitung wählt
+zwei, vier oder sechs Kategorien sowie 30 oder 60 Sekunden pro Frage oder
+ein Spiel ohne Zeitlimit. Im Teamspiel wechseln die Züge. Jedes Mitglied
+des Teams am Zug kann ein Feld wählen und die gemeinsame Antwort abgeben.
+Richtige Antworten zählen 100, 200 oder 300 Punkte. Bei einer falschen
+Antwort, Passen oder Zeitablauf gibt es null Punkte. Alle sehen die
+Auflösung und dieselbe Ergebnistafel.
+
+18 DE/EN-Fragen mit Einzelauswahl oder Freitext, jeweils mit Erklärung und
+Primärquelle. Fragen und Quellen sind in `docs/RIGHTS.md` dokumentiert.
+Das Quiz nutzt die bestehenden Räume, Anmeldung, Profilstatistiken und
+Bestenliste. Migration 015 registriert den Spielmodus.
+
+57 Unit-Tests, 422 isolierte PostgreSQL-Prüfungen, Typprüfung, Lint, Audit
+und Worker-Build bestanden. Der Browsertest spielte ein Team- und ein
+Solobrett vollständig durch, mit Deutsch und Tastatur bei 1280 px sowie
+Englisch und Touch bei 320 px. Geprüft sind Timeouts und Passen, atomare
+Teamantworten, Nachladen eines Raums, Sprachwechsel mit Textentwurf,
+Punkte, Quellen und Profilergebnisse. Migration 015 läuft in QA.
+Deployment und Live-Kontrolle folgen. Danach beginnt Music Connections.
+
 ## Acht neue Musikspiele – Paket 6: Genre Detective
 
 Stand 02.12.2026. Solo und im privaten Raum für bis zu zehn Personen spielbar.

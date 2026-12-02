@@ -185,3 +185,41 @@ des Einreichers oder Fristablauf löschen die Video-ID. Der
 Bereinigungslauf entfernt abgelaufene IDs aus verwaisten Räumen.
 [YouTube-Nutzungsbedingungen](https://www.youtube.com/t/terms) ·
 [Offizieller YouTube-Meldeweg](https://support.google.com/youtube/answer/2802027?hl=en-gb).
+
+## Music Jeopardy – Redaktioneller Fragenpool
+
+Der Startpool bietet je drei Stufen für sechs Kategorien. Die Fragen,
+Antwortoptionen und Erklärungen wurden für Music-Worlds formuliert.
+Künstlernamen und Werktitel dienen der Identifikation. Die App übernimmt
+keine Songtexte, Musikclips, Cover oder Videos. Sie verlinkt auf die
+Quellen erst nach der Auflösung.
+
+- Musikgeschichte: [Library of Congress zu Edisons Phonograph](https://www.loc.gov/collections/edison-company-motion-pictures-and-sound-recordings/articles-and-essays/history-of-edison-sound-recordings/),
+  [Archiv zu Berliners Grammophon](https://www.loc.gov/collections/emile-berliner/articles-and-essays/gramophone/) und
+  [Sony zum CDP-101](https://www.sony.com/en/SonyInfo/CorporateInfo/History/SonyHistory/2-07.html).
+- Künstler und Bands: [Queen zu Freddie Mercury](https://www.queenonline.com/freddie_mercury),
+  [Ringo Starrs offizieller Werdegang](https://www.ringostarr.com/about/) und
+  [Nevermind-Credits im Rock-Hall-Archiv](https://catalog.rockhall.com/rrhof-ais/Details/fullCatalogue/200004948).
+- Alben und Veröffentlichungen: Künstlerdiskografien zu
+  [Nevermind](https://www.nirvana.com/releases-archive/nevermind/),
+  [Discovery](https://daftpunk.com/discovery/) und
+  [Kind of Blue](https://www.milesdavis.com/albums/kind-of-blue/).
+- Genres: [Rock & Roll Hall of Fame zu den Ramones](https://rockhall.com/inductees/ramones/),
+  [Chicago zu The Warehouse](https://www.choosechicago.com/blog/music/chicago-house-music-itinerary/) und
+  [Jamaica Information Service zu Dub](https://jis.gov.jm/jamaica/dub/).
+- Film und Gaming: [Lucasfilm über John Williams](https://www.starwars.com/news/star-wars-best-of-2022),
+  [Nintendo-Interview zur Musik von The Legend of Zelda](https://www.nintendo.com/en-gb/News/2016/November/Nintendo-Classic-Mini-NES-special-interview-Volume-4-The-Legend-of-Zelda-1160048.html) und
+  [Filmakademie zur Oscarverleihung 2002](https://www.oscars.org/oscars/ceremonies/2002).
+- Technik und Instrumente: [Yamaha zu Saxofon-Rohrblättern](https://www.yamaha.com/en/musical_instrument_guide/saxophone/mechanism/mechanism002.html)
+  und [Klavierpedalen](https://hub.yamaha.com/pianos/p-acoustic/how-does-a-piano-work/) sowie die
+  [MIDI Association zur ersten Spezifikation](https://midi.org/midi-1-0).
+
+Neue Karten brauchen einen stabilen Schlüssel, Kategorie, Punktestufe,
+Antwortformat und einen eindeutigen Beleg in
+`src/core/jeopardy-questions.ts`. Deutsche und englische Texte liegen in
+`src/i18n/jeopardy-questions.*.ts`. Die Frage muss in beiden Sprachen
+dieselbe Lösung haben. Bei Auswahlfragen gehören die drei Alternativen
+in beiden Sprachen in dieselbe Reihenfolge. Freitextvarianten werden
+redaktionell ergänzt. Mehrere Karten pro Kategorie und Punktestufe
+werden beim Start zufällig gezogen. Bestehende Kartenschlüssel für
+laufende Räume beibehalten.
