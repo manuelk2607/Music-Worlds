@@ -22,7 +22,16 @@ und Worker-Build bestanden. Chromium prüfte Deutsch mit Tastatur bei
 1280 px und Englisch mit Touch bei 320 px. Ein Zweipersonenspiel und ein
 Solospiel bestätigten Zeitachsen, Reload, Sprachwechsel mit gespeichertem
 Spielzustand, lokale Datumsdarstellung, Quellen, Serienbonus und Profilpunkte.
-Die Spielräume wurden in QA getestet. Produktionsveröffentlichung ausstehend.
+Die Spielräume wurden in QA getestet.
+
+Produktion: Release `2a9abe3`, Worker `917ecd09-7318-49a2-887d-db77a960dbcb`.
+[Release-Prüfung](https://github.com/manuelk2607/Music-Worlds/actions/runs/46839215348)
+mit 224 DB-Assertions, Worlds-Anmeldung und bestehendem Profil in QA,
+Produktionsmigration 012 und Live-Smoke bestanden. Der unabhängig
+wiederholte Produktionscheck bestätigte beide Sprachen, die exakten
+Build-Dateien, die Worlds-Anmelderoute und den Zugriffsschutz.
+
+Nächstes Paket ist Higher or Lower mit belegten, vergleichbaren Fakten.
 
 ## Acht neue Musikspiele – Paket 3: Playlist Challenge
 
