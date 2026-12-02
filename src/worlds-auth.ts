@@ -9,10 +9,11 @@ import type {Env} from './worker';
 export function hubConfigured(env:Env){
  return env.HUB_AUTH_ENABLED==='true'&&!!env.DATABASE_URL&&!!env.HUB_OIDC_ISSUER&&!!env.HUB_OIDC_CLIENT_ID;
 }
+export const guestAuthEnabled=(env:Env)=>env.LEGACY_GUEST_AUTH_ENABLED==='true';
 export const hubSessionEventKey=(env:Env)=>sessionEventPublicKey(env.WORLDS_HUB_SESSION_EVENT_JWK);
 const guestTarget=z.object({subject:z.string().min(1).max(512),profileId:z.uuid()}).strict();
 export function guestLinkTarget(env:Env){
- if(!hubConfigured(env)||env.HUB_GUEST_LINK_ENABLED!=='true'||env.HUB_REAUTH_VERIFIED!=='true'||!env.HUB_GUEST_LINK_TARGET)return null;
+ if(!guestAuthEnabled(env)||!hubConfigured(env)||env.HUB_GUEST_LINK_ENABLED!=='true'||env.HUB_REAUTH_VERIFIED!=='true'||!env.HUB_GUEST_LINK_TARGET)return null;
  try{
   const result=guestTarget.safeParse(JSON.parse(env.HUB_GUEST_LINK_TARGET));
   return result.success?result.data:null;

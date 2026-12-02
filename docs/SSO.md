@@ -1,16 +1,18 @@
 # Worlds Hub
 
-Worlds-Login ist in der Wrangler-Produktionskonfiguration aktiv. Der
-GitHub-Workflow prüft ihn bei jeder Veröffentlichung. Die lokale QA-
-Konfiguration enthält weiterhin den Gastmodus für Tests.
+Produktion verwendet ausschließlich Worlds-Login. `LEGACY_GUEST_AUTH_ENABLED`
+steht auf `false`. Alte Gastcookies und der frühere Sitzungsendpunkt bleiben
+auch bei einem Ausfall des zentralen Anmeldediensts gesperrt. Der GitHub-Workflow
+prüft beide Zustände bei der Veröffentlichung. Nur die lokale QA-Konfiguration
+und die isolierten Test-Fixtures schalten den Gastmodus ausdrücklich ein.
 
-## Bestehendes Gastprofil übernehmen
+## Historischer Ablauf für die Übernahme eines Gastprofils
 
 Der zweistufige Ablauf zeigt das Worlds-Konto und das bisherige Music-Profil vor der ausdrücklichen Bestätigung. Die Vorschau prüft die vorhandene Gastsitzung und den signierten zentralen `auth_time`. Sie speichert einen einmaligen Nachweis mit beiden Session-Hashes. Die Gültigkeit endet spätestens fünf Minuten nach der zentralen Anmeldung und endet früher, wenn eine der Sitzungen vorher abläuft. Die Bestätigung verbraucht den Nachweis und legt die Zuordnung in derselben Datenbankanweisung an. Eine bereits belegte Zuordnung bleibt erhalten. Die bisherige Profil-UUID trägt weiterhin Punkte, Beiträge, Spielstände und die Spracheinstellung.
 
 Die Gastsitzung bleibt für einen Rückfall auf den bisherigen Anmeldeweg nutzbar. Eine ausdrückliche Abmeldung von Music-Worlds widerruft die zentrale Sitzung und eine gleichzeitig vorgelegte Gastsitzung desselben Profils atomar. Eine Gastsitzung eines anderen Profils bleibt verfügbar.
 
-Die Route benötigt `HUB_GUEST_LINK_ENABLED=true`, `HUB_REAUTH_VERIFIED=true` und das Worker-Secret `HUB_GUEST_LINK_TARGET` mit genau einem `subject` des konfigurierten Issuers und einer lokalen `profileId`. Die beiden Sitzungen müssen dieses Paar auch bei Vorschau und Bestätigung nachweisen. Für den Zielaccount bleibt die Neuanlage eines separaten Profils gesperrt, auch wenn der Gastcookie fehlt. Ein fehlendes oder ungültiges Secret schließt die Übernahme. Migration 006 ist bereits in Produktion installiert. Ihre Prüfsumme ist `7ef9af7e3a0c24786d7170df520ddfc09c11c823654be3591d2c8956ce8e3ad1`.
+Die Route benötigt zusätzlich `LEGACY_GUEST_AUTH_ENABLED=true`, `HUB_GUEST_LINK_ENABLED=true`, `HUB_REAUTH_VERIFIED=true` und das Worker-Secret `HUB_GUEST_LINK_TARGET` mit genau einem `subject` des konfigurierten Issuers und einer lokalen `profileId`. Die beiden Sitzungen müssen dieses Paar auch bei Vorschau und Bestätigung nachweisen. Für den Zielaccount bleibt die Neuanlage eines separaten Profils gesperrt, auch wenn der Gastcookie fehlt. Ein fehlendes oder ungültiges Secret schließt die Übernahme. Migration 006 ist bereits in Produktion installiert. Ihre Prüfsumme ist `7ef9af7e3a0c24786d7170df520ddfc09c11c823654be3591d2c8956ce8e3ad1`.
 
 Der Test mit signiertem OIDC-Fixture und isoliertem Neon prüfte die Umschaltung, CSRF, abgelaufene Nachweise, den Wechsel des Gastkontos und zwei gleichzeitige Bestätigungen. Genau eine Bestätigung war erfolgreich. UUID, gespeicherte Punkte und Sprache blieben erhalten. Der Test prüfte außerdem den Rückfall bei deaktiviertem SSO und den gezielten Sitzungswiderruf. Der Bestätigungsdialog wurde auf Deutsch und Englisch mit lokalen Testantworten im Browser geprüft.
 

@@ -18,7 +18,7 @@ const linkSubject=randomUUID(),otherGuestName='X '+linkSubject;
 const key=await generateKeyPair('EdDSA',{extractable:true});
 const jwk={...await exportJWK(key.publicKey),kid:'fixture',alg:'EdDSA',use:'sig'};
 const env:Env={DATABASE_URL:connection.href,SESSION_PEPPER:randomUUID(),ADMIN_TOKEN:'',SITE_ORIGIN:origin,
- HUB_ORIGIN:'https://worlds-hub.example.invalid',HUB_AUTH_ENABLED:'true',HUB_OIDC_CLIENT_ID:client,
+ HUB_ORIGIN:'https://worlds-hub.example.invalid',HUB_AUTH_ENABLED:'true',LEGACY_GUEST_AUTH_ENABLED:'true',HUB_OIDC_CLIENT_ID:client,
  HUB_OIDC_ISSUER:issuer,HUB_OIDC_RESOURCE:origin+'/api',ASSETS:{fetch:async()=>new Response('profile fixture')}};
 const digest=(text:string)=>createHash('sha256').update(text).digest('hex');
 const ip='192.0.2.93',ipKey=digest(ip+env.SESSION_PEPPER);
@@ -76,6 +76,15 @@ try{
  assert.equal(guest.status,201);
  const guestCookie=cookie(guest,'__Host-mw');
  const guestId=(await guest.json() as {id:string}).id;
+ const cutover:Env={...env,LEGACY_GUEST_AUTH_ENABLED:'false'};
+ for(const settings of [cutover,{...cutover,HUB_AUTH_ENABLED:'false'}]){
+  assert.equal((await call('/api/me',{cookie:guestCookie},settings)).status,401);
+  const result=await call('/api/session',{method:'POST',cookie:guestCookie,json:guestInput},settings);
+  assert.equal(result.status,403);
+  assert.equal(result.headers.get('set-cookie'),null);
+  const status=await (await call('/api/worlds/status',{cookie:guestCookie},settings)).json() as {legacyGuest:boolean};
+  assert.equal(status.legacyGuest,false);
+ }
  const reused=await call('/api/session',{method:'POST',cookie:guestCookie,json:guestInput});
  assert.equal(reused.status,200);
  assert.equal((await reused.json() as {id:string}).id,guestId);
@@ -106,6 +115,7 @@ try{
  assert.equal((await db`SELECT count(*)::int AS n FROM profiles WHERE name=${profileName}`)[0]?.n,1);
  const me=await (await call('/api/me',{cookie:both})).json() as {id:string;language:string;source:string};
  assert.notEqual(me.id,guestId);assert.equal(me.language,'en');assert.equal(me.source,'worlds');
+ assert.deepEqual(await (await call('/api/me',{cookie:both},cutover)).json(),me);
  rateKeys.push('rooms:'+me.id);
  const opened=await call('/api/rooms',{method:'POST',cookie:centralCookie,json:{mode:'song-battle'}});
  assert.equal(opened.status,201);

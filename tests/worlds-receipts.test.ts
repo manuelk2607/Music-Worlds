@@ -16,7 +16,7 @@ test('Music-Worlds signs receipts only for its fixed Hub endpoint and retries wi
   DATABASE_URL:'postgres://music_worlds_app@ep-delicate-recipe-b9d3wj25-pooler.c-7.eu-central-1.aws.neon.tech/neondb',
   SESSION_PEPPER:'fixture',ADMIN_TOKEN:'',SITE_ORIGIN:origin,HUB_ORIGIN:hub,
   HUB_AUTH_ENABLED:'true',HUB_OIDC_ISSUER:issuer,HUB_OIDC_CLIENT_ID:'CxxmMJaWneXdwCQNckMcEOxWGvDnczVp',
-  HUB_OIDC_RESOURCE:origin+'/api',HUB_REAUTH_VERIFIED:'true',HUB_GUEST_LINK_ENABLED:'true',
+  HUB_OIDC_RESOURCE:origin+'/api',HUB_REAUTH_VERIFIED:'true',LEGACY_GUEST_AUTH_ENABLED:'true',HUB_GUEST_LINK_ENABLED:'true',
   HUB_GUEST_LINK_TARGET:JSON.stringify({subject:'reviewed',profileId}),
   WORLDS_MIGRATION_RECEIPT_PRIVATE_JWK:JSON.stringify({kid:'music-fixture',...privateKey.export({format:'jwk'})}),
   ASSETS:{fetch:async()=>new Response(null)},

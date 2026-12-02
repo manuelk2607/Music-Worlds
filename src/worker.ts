@@ -14,11 +14,11 @@ import {isMessageKey,localeFrom,localePath,t,type Locale} from './i18n';
 import type {MessageKey} from './i18n/de';
 import {backchannelLogout,callback,cookie,logout,readCookie,sameOrigin,SESSION_COOKIE,startLogin,startLoginLink} from '@worlds-hub/auth';
 import {hash as authHash} from '@worlds-hub/auth/store';
-import {guestLinkTarget,hasHubSession,hubConfig,hubConfigured,hubSession,hubSessionEvent,hubSessionEventKey} from './worlds-auth';
+import {guestAuthEnabled,guestLinkTarget,hasHubSession,hubConfig,hubConfigured,hubSession,hubSessionEvent,hubSessionEventKey} from './worlds-auth';
 import {sessionRevocationPath} from '@worlds-hub/auth/session-revocation';
 import {reportMusicWorldsMigrationReceipts} from './worlds-receipts';
 
-export interface Env {DATABASE_URL:string;SESSION_PEPPER:string;ADMIN_TOKEN:string;SITE_ORIGIN:string;HUB_ORIGIN:string;HUB_AUTH_ENABLED:string;HUB_GUEST_LINK_ENABLED?:string;HUB_REAUTH_VERIFIED?:string;HUB_GUEST_LINK_TARGET?:string;HUB_OIDC_ISSUER?:string;HUB_OIDC_CLIENT_ID?:string;HUB_OIDC_RESOURCE?:string;WORLDS_HUB_SESSION_EVENT_JWK?:string;WORLDS_MIGRATION_RECEIPT_PRIVATE_JWK?:string;PUBLIC_INDEXING?:string;APP_COMMIT?:string;ASSETS:{fetch(req:Request):Promise<Response>};READ_LIMIT?:{limit(input:{key:string}):Promise<{success:boolean}>};MEDIA?:PrivateStorage}
+export interface Env {DATABASE_URL:string;SESSION_PEPPER:string;ADMIN_TOKEN:string;SITE_ORIGIN:string;HUB_ORIGIN:string;HUB_AUTH_ENABLED:string;LEGACY_GUEST_AUTH_ENABLED?:string;HUB_GUEST_LINK_ENABLED?:string;HUB_REAUTH_VERIFIED?:string;HUB_GUEST_LINK_TARGET?:string;HUB_OIDC_ISSUER?:string;HUB_OIDC_CLIENT_ID?:string;HUB_OIDC_RESOURCE?:string;WORLDS_HUB_SESSION_EVENT_JWK?:string;WORLDS_MIGRATION_RECEIPT_PRIVATE_JWK?:string;PUBLIC_INDEXING?:string;APP_COMMIT?:string;ASSETS:{fetch(req:Request):Promise<Response>};READ_LIMIT?:{limit(input:{key:string}):Promise<{success:boolean}>};MEDIA?:PrivateStorage}
 type DB=NeonQueryFunction<false,false>;
 type Identity={id:string;name:string;theme:string;language:Locale;source?:'worlds'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}});
@@ -48,6 +48,7 @@ async function identity(req:Request,db:DB,env:Env):Promise<Identity>{
   return guestIdentity(req,db,env);
 }
 async function guestIdentity(req:Request,db:DB,env:Env):Promise<Identity>{
+  must(guestAuthEnabled(env),'error.worldsSignInRequired',401);
   const value=guestCookie(req);
   must(value,'error.playerRequired',401);
   const key=await hash(value!+env.SESSION_PEPPER);
@@ -62,7 +63,7 @@ async function guestIdentity(req:Request,db:DB,env:Env):Promise<Identity>{
   must(rows[0],'error.sessionExpired',401);return rows[0] as Identity;
 }
 async function activeGuest(req:Request,db:DB,env:Env){
-  if(!guestCookie(req))return null;
+  if(!guestAuthEnabled(env)||!guestCookie(req))return null;
   try{return await guestIdentity(req,db,env);}
   catch(error){if(error instanceof AppError&&error.status===401)return null;throw error;}
 }
@@ -96,7 +97,7 @@ async function worldsAuth(req:Request,env:Env){
  }
  try{
   let guestRevoked=false;
-  const guest=handler===logout?guestCookie(req):undefined;
+  const guest=handler===logout&&guestAuthEnabled(env)?guestCookie(req):undefined;
   if(guest){
    const db=neon(env.DATABASE_URL),guestKey=await hash(guest+env.SESSION_PEPPER);
    // The shared handler calls this only after validating the session and CSRF.
@@ -200,6 +201,7 @@ async function api(req:Request,env:Env){
     await limit(db,`ip:${ip}`,90);
   }
   if(path==='/api/session'&&method==='POST'){
+    must(guestAuthEnabled(env),'error.worldsSignInRequired',403);
     if(hasHubSession(req,env))return json(await identity(req,db,env));
     if(req.headers.get('Cookie')?.includes('__Host-mw=')){
       try{return json(await identity(req,db,env));}catch(e){if(!(e instanceof AppError)||e.status!==401)throw e;}
@@ -218,7 +220,7 @@ async function api(req:Request,env:Env){
     const target=guestLinkTarget(env);
     const guestMigrationPending=!!target&&central?.sub===target.subject&&!linked.length;
     return json({enabled:hubConfigured(env),authenticated:!!central,linked:linked.length>0,csrf:central?.csrf,
-      existingGuest:!!guest,guestMigrationPending,guestLink:guestMigrationPending&&guest?.id===target.profileId});
+      legacyGuest:guestAuthEnabled(env),existingGuest:!!guest,guestMigrationPending,guestLink:guestMigrationPending&&guest?.id===target.profileId});
   }
   if(path==='/api/worlds/link/prepare'||path==='/api/worlds/link/confirm'){
     const target=guestLinkTarget(env);

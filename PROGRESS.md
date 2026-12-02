@@ -1,5 +1,20 @@
 # Music-Worlds — Fortschritt
 
+## Abschluss der Worlds-Umstellung
+
+Am 02.12. ergab der lesende Produktionsabgleich eine Worlds-Zuordnung
+und weder unverknüpfte Gastprofile noch aktive Gastsitzungen oder offene
+Übernahmenachweise. Die neue Worker-Konfiguration sperrt den Gastmodus in
+Produktion. Im Browser führt auch ein fehlgeschlagener Statusabruf weiter
+zur Worlds-Anmeldung. Deutsch und Englisch beschreiben die aktive
+Anmeldung und die Music-Worlds-Sitzung. Der isolierte Gastmodus bleibt für
+automatisierte Spiel- und Übernahmetests verfügbar.
+
+48 Unit-Tests, Typprüfung, Lint und Worker-Dry-Run bestanden. Der
+Veröffentlichungslauf prüft mit einer gültigen alten Test-Gastsitzung,
+dass ausschließlich die Worlds-Sitzung das Musikprofil öffnen kann.
+Keine neue Datenbankmigration für diese Umstellung.
+
 ## Acht neue Musikspiele – Paket 5: Higher or Lower
 
 Stand 02.12.2026. Solo und im privaten Raum für bis zu zehn Personen spielbar.

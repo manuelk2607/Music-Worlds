@@ -47,6 +47,11 @@ for(const path of [...renderedPaths,...assets]){
   console.log(`${path}: 200`);
 }
 if(process.env.EXPECT_WORLDS_AUTH==='true'){
+  const worldsStatus=await fetch(origin+'/api/worlds/status',{cache:'no-store'});
+  assert.equal(worldsStatus.status,200);
+  const status=await worldsStatus.json() as {enabled:boolean;legacyGuest:boolean};
+  assert.equal(status.enabled,true);
+  assert.equal(status.legacyGuest,false,'Only the Worlds login may be available in production');
   assert.equal(health.hubAuth,true);
   const start=await new Promise<{status?:number;location?:string;cookies:string[]}>((resolve,reject)=>{
     const request=get(origin+'/auth/start?next=%2Fen%23profil&ui_locales=en',{

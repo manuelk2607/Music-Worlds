@@ -15,7 +15,8 @@ let poll:ReturnType<typeof setTimeout>|undefined,pollErrors=0,offset=0,routeGene
 const gameNames={ 'song-battle':'game.name', 'blind-ranking':'rank.name', 'playlist-challenge':'playlist.name', 'music-timeline':'timeline.name', 'higher-or-lower':'compare.name' } as const;
 const roomForms='#playlist-ballot, #playlist-settings, #timeline-settings, #comparison-settings';
 let helpState={key:'',hintOpen:false,hintSeen:false,albumOpen:false};
-let worlds:{enabled:boolean;authenticated?:boolean;csrf?:string;guestLink?:boolean;existingGuest?:boolean;guestMigrationPending?:boolean}={enabled:false};
+let worlds:{enabled:boolean;authenticated?:boolean;csrf?:string;legacyGuest?:boolean;guestLink?:boolean;existingGuest?:boolean;guestMigrationPending?:boolean}={enabled:false};
+const usesWorldsLogin=()=>worlds.enabled||!worlds.legacyGuest;
 const storedLocale=localStorage.getItem('mw-language');
 let locale:Locale=storedLocale?localeFrom(storedLocale):(['/spiele','/ueber'].includes(location.pathname)?'de':location.pathname.startsWith('/en')?'en':localeFrom(navigator.languages?.[0]||navigator.language));
 const tr=(key:Parameters<typeof t>[1],values:Record<string,string|number>={})=>t(locale,key,values);
@@ -66,10 +67,10 @@ async function signOutOfWorlds(){
 }
 async function ensureMe():Promise<boolean>{
   if(me)return true;
-  if(worlds.enabled&&(!worlds.authenticated||worlds.existingGuest||worlds.guestMigrationPending)){
+  if(usesWorldsLogin()&&(!worlds.authenticated||worlds.existingGuest||worlds.guestMigrationPending)){
     try{rememberWorldsReturn(sessionStorage,location.hash||'#spielen');}catch{/* The tab may block storage. */}
   }
-  if(worlds.enabled&&!worlds.authenticated){location.assign(worldsLoginHref());return false;}
+  if(usesWorldsLogin()&&!worlds.authenticated){location.assign(worldsLoginHref());return false;}
   if(worlds.existingGuest||worlds.guestMigrationPending){location.hash='profil';return false;}
   return new Promise(resolve=>{
     const central=!!worlds.authenticated;
@@ -128,7 +129,7 @@ function discover(){
 }
 function field(label:string,name:string,value='',opts=''){return `<label>${esc(label)}<input name="${name}" value="${esc(value)}" ${opts}></label>`;}
 async function contribute(){
-  if(!me){main.innerHTML=pageTitle(tr('contribute.guestKicker'),tr('contribute.guestTitle'),tr('contribute.guestText'))+`<button class="primary" id="begin">${tr('contribute.createProfile')}</button>`;$('#begin').onclick=()=>run(async()=>{if(await ensureMe())await contribute();});return;}
+  if(!me){main.innerHTML=pageTitle(tr('contribute.guestKicker'),tr('contribute.guestTitle'),tr('contribute.guestText'))+`<button class="primary" id="begin">${tr(worlds.authenticated?'worlds.create':usesWorldsLogin()?'worlds.signIn':'contribute.createProfile')}</button>`;$('#begin').onclick=()=>run(async()=>{if(await ensureMe())await contribute();});return;}
   own=(await api('/contributions')).contributions;renderContribution();
 }
 function renderContribution(){
@@ -171,14 +172,15 @@ function renderContribution(){
 async function profile(){
   if(!me){
     const central=!!worlds.authenticated;
+    const worldsLogin=usesWorldsLogin();
     const existing=worlds.existingGuest===true||worlds.guestMigrationPending===true;
     const existingText=worlds.guestMigrationPending&&!worlds.guestLink?'worlds.findGuest':'worlds.existingGuestText';
-    main.innerHTML=pageTitle(tr('profile.kicker'),tr(existing?'worlds.existingGuestTitle':central?'worlds.create':worlds.enabled?'worlds.signInTitle':'profile.guestTitle'),tr(existing?existingText:central?'worlds.createText':worlds.enabled?'worlds.signInText':'profile.guestText'))+
-     buttons(`${existing?'':worlds.enabled&&!central?`<a class="button primary" id="begin" href="${worldsLoginHref()}">${tr('worlds.signIn')}</a>`:`<button class="primary" id="begin">${tr(central?'worlds.create':'contribute.createProfile')}</button>`}
+    main.innerHTML=pageTitle(tr('profile.kicker'),tr(existing?'worlds.existingGuestTitle':central?'worlds.create':worldsLogin?'worlds.signInTitle':'profile.guestTitle'),tr(existing?existingText:central?'worlds.createText':worldsLogin?'worlds.signInText':'profile.guestText'))+
+     buttons(`${existing?'':worldsLogin&&!central?`<a class="button primary" id="begin" href="${worldsLoginHref()}">${tr('worlds.signIn')}</a>`:`<button class="primary" id="begin">${tr(central?'worlds.create':'contribute.createProfile')}</button>`}
       ${worlds.enabled&&central?`<button class="ghost" id="worlds-action">${tr('worlds.signOut')}</button>`:''}
       ${worlds.guestLink?`<button class="ghost" id="review-guest">${tr('worlds.reviewGuest')}</button>
        <button class="ghost" id="renew-worlds">${tr('worlds.renew')}</button>`:''}`);
-    if(!existing&&(!worlds.enabled||central))$('#begin').onclick=()=>run(async()=>{
+    if(!existing&&(!worldsLogin||central))$('#begin').onclick=()=>run(async()=>{
       if(await ensureMe()){if(resumeWorldsReturn())await route();else await profile();}
     });
     if(worlds.enabled&&central)$('#worlds-action').onclick=()=>run(signOutOfWorlds);
@@ -202,7 +204,7 @@ async function profile(){
   main.innerHTML=pageTitle(tr('profile.kicker'),tr('profile.hello',{name:esc(me!.name)}),tr('profile.text'))+`<div class="stats">${stats.map(([l,v])=>`<div class="panel"><div class="stat">${v}</div><p>${l}</p></div>`).join('')}</div><div class="split"><div class="panel"><h3>${tr('profile.board')}</h3>${board.players.length?board.players.map((p:Data,i:number)=>`<div class="leader"><span>${formatNumber(locale,i+1)}. &nbsp; ${esc(p.name)}<br><small>${formatNumber(locale,p.games)} ${tr(p.games===1?'profile.gameOne':'profile.gameMany')}</small></span><b>${formatNumber(locale,p.points)} ${tr(p.points===1?'profile.pointOne':'profile.pointMany')}</b></div>`).join(''):`<p>${tr('profile.first')}</p>`}</div><aside><form class="panel" id="profile-form"><h3>${tr('profile.settings')}</h3>${field(tr('session.name'),'name',me!.name,'required maxlength="40"')}<label>${tr('profile.appearance')}<select name="theme"><option value="dark">${tr('profile.dark')}</option><option value="light" ${me!.theme==='light'?'selected':''}>${tr('profile.light')}</option></select></label><label>${tr('profile.language')}<select name="language"><option value="de" ${locale==='de'?'selected':''}>Deutsch (DE)</option><option value="en" ${locale==='en'?'selected':''}>English (EN)</option></select></label><button class="primary">${tr('common.save')}</button></form><div class="panel"><h3>${tr('profile.achievements')}</h3>${me!.achievements.length?me!.achievements.map((a:string)=>`<span class="pill green">✦ ${tr(a==='first_session'?'achievement.first_session':'achievement.ten_titles')}</span>`).join(''):`<p>${tr('profile.noAchievement')}</p>`}</div><div class="info"><b>${tr('profile.hubTitle')}</b><br>${tr('profile.hubText')}</div><button id="logout" class="ghost danger">${tr('profile.logout')}</button></aside></div>`;
   $('#profile-form').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target as HTMLFormElement);void run(async()=>{const next=localeFrom(d.get('language'));if(next!==locale)await selectLanguage(next);me=await api('/me','PATCH',{name:d.get('name'),theme:d.get('theme'),language:next});await profile();notice(tr('profile.saved'));});};
   const deleteButton=document.createElement('button');deleteButton.className='ghost danger';deleteButton.textContent=tr('profile.delete');$('#logout').after(deleteButton);
-  if(worlds.enabled){
+  if(usesWorldsLogin()){
    const hubInfo=main.querySelector('aside .info');
    if(me!.source==='worlds'){
     if(hubInfo)hubInfo.textContent=tr('worlds.active');
@@ -386,7 +388,7 @@ function schedulePoll(){clearTimeout(poll);if(!location.hash.startsWith('#raum/'
 async function enterRoom(code:string){
   if(!/^[A-Z2-9]{8}$/.test(code))throw new Error(tr('error.invalidRoom'));
   if(!await ensureMe()){
-    if(location.hash===`#raum/${code}`&&(!worlds.enabled||worlds.authenticated))location.hash='spielen';
+    if(location.hash===`#raum/${code}`&&(!usesWorldsLogin()||worlds.authenticated))location.hash='spielen';
     return;
   }
   try{room=await api('/rooms/'+code);}catch(e){if((e as any).status===403)room=await api('/rooms/'+code+'/join','POST',{});else throw e;}
@@ -418,6 +420,6 @@ window.addEventListener('hashchange',()=>{window.scrollTo({top:0});void route();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&room)void run(()=>refreshRoom());});
 document.querySelectorAll<HTMLButtonElement>('[data-language]').forEach(button=>button.onclick=()=>run(()=>selectLanguage(localeFrom(button.dataset.language))));
 void (async()=>{localStorage.setItem('mw-language',locale);if(location.pathname==='/'&&locale==='en')history.replaceState(null,'','/en'+location.hash);shell();
- try{worlds=await api('/worlds/status');}catch{/* Guest mode remains available when Worlds is disabled. */}
+ try{worlds=await api('/worlds/status');}catch{/* A failed status request still offers Worlds sign-in. */}
  try{me=await api('/me');document.documentElement.dataset.theme=me!.theme;if(me!.language&&me!.language!==locale){locale=localeFrom(me!.language);localStorage.setItem('mw-language',locale);history.replaceState(null,'',localePath(location.pathname,locale)+location.hash);shell();}}catch{}
  resumeWorldsReturn();await route();})();

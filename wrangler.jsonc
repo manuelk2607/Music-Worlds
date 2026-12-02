@@ -7,6 +7,7 @@
     "SITE_ORIGIN": "https://music-worlds.maki26.workers.dev",
     "HUB_ORIGIN": "https://worlds-hub.maki26.workers.dev",
     "HUB_AUTH_ENABLED": "true",
+    "LEGACY_GUEST_AUTH_ENABLED": "false",
     "HUB_OIDC_ISSUER": "https://ep-bold-boat-batl101c.neonauth.c-8.eu-central-1.aws.neon.tech/worlds_identity/auth",
     "HUB_OIDC_CLIENT_ID": "CxxmMJaWneXdwCQNckMcEOxWGvDnczVp",
     "HUB_OIDC_RESOURCE": "https://music-worlds.maki26.workers.dev/api",
@@ -15,5 +16,5 @@
   "ratelimits": [{"name":"READ_LIMIT","namespace_id":"260704","simple":{"limit":300,"period":60}}],
   "triggers": {"crons": ["17 3 * * *"]},
   "observability": {"enabled": true, "head_sampling_rate": 0.1},
-  "env":{"qa":{"name":"music-worlds-local-qa","vars":{"SITE_ORIGIN":"http://127.0.0.1:8787","HUB_ORIGIN":"https://worlds-hub.maki26.workers.dev","HUB_AUTH_ENABLED":"false","PUBLIC_INDEXING":"false"},"ratelimits":[{"name":"READ_LIMIT","namespace_id":"260705","simple":{"limit":300,"period":60}}]}}
+  "env":{"qa":{"name":"music-worlds-local-qa","vars":{"SITE_ORIGIN":"http://127.0.0.1:8787","HUB_ORIGIN":"https://worlds-hub.maki26.workers.dev","HUB_AUTH_ENABLED":"false","LEGACY_GUEST_AUTH_ENABLED":"true","PUBLIC_INDEXING":"false"},"ratelimits":[{"name":"READ_LIMIT","namespace_id":"260705","simple":{"limit":300,"period":60}}]}}
 }

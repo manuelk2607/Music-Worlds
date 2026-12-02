@@ -17,7 +17,7 @@ assert.ok(connection,'TEST_DATABASE_URL is required');
 if(process.env.TEST_DATABASE_URL&&!process.env.CONFIRM_ISOLATED_TEST_DATABASE)throw new Error('Set CONFIRM_ISOLATED_TEST_DATABASE=1 for an explicitly isolated test database.');
 const direct=new URL(connection);direct.hostname=direct.hostname.replace('-pooler','');await migrate(direct.href);await migrate(direct.href);await seed(connection);
 const sql=neon(connection),origin='https://music-worlds.test';
-const env:Env={DATABASE_URL:connection,SESSION_PEPPER:'test-only-'+crypto.randomUUID(),ADMIN_TOKEN:'test-only-admin-token-with-at-least-32-characters',SITE_ORIGIN:origin,HUB_ORIGIN:'https://hub.test',HUB_AUTH_ENABLED:'false',ASSETS:{fetch:async()=>new Response(await readFile('public/index.html','utf8'),{headers:{'Content-Type':'text/html'}})}};
+const env:Env={DATABASE_URL:connection,SESSION_PEPPER:'test-only-'+crypto.randomUUID(),ADMIN_TOKEN:'test-only-admin-token-with-at-least-32-characters',SITE_ORIGIN:origin,HUB_ORIGIN:'https://hub.test',HUB_AUTH_ENABLED:'false',LEGACY_GUEST_AUTH_ENABLED:'true',ASSETS:{fetch:async()=>new Response(await readFile('public/index.html','utf8'),{headers:{'Content-Type':'text/html'}})}};
 let checks=0;
 type Client={cookie:string;id:string;language:'de'|'en'};
 async function request(c:Client|null,path:string,method='GET',data?:unknown,admin=false,foreign=false){
