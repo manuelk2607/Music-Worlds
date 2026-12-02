@@ -23,7 +23,18 @@ und Worker-Build bestanden. Chromium prüfte Deutsch mit Tastatur bei 1280 px
 und Englisch mit Touch bei 320 px. Ein Zweipersonenspiel und ein Solospiel
 bestätigten alle drei Fragearten, verdeckte Antworten, Reload, Sprache,
 Datumsformat, zitierte Auflösungen und persistente Punkte.
-Produktionsveröffentlichung ausstehend.
+Bestehendes Music Timeline nach der Umstellung erneut als Mehrspieler- und
+Solospiel im Browser bestätigt.
+
+Produktion: Release `0458c93`, Worker `f9f0e67c-9696-443c-b61b-d41293019df0`.
+[Release-Prüfung](https://github.com/manuelk2607/Music-Worlds/actions/runs/46841279997)
+mit 279 DB-Assertions, Worlds-Anmeldung und bestehendem Profil in QA,
+Produktionsmigration 013 und Live-Smoke bestanden. Der unabhängig
+wiederholte Produktionscheck bestätigte beide Sprachen, die exakten
+Build-Dateien, die Worlds-Anmelderoute und den Zugriffsschutz.
+
+Nächstes Paket ist Genre Detective mit belegten musikalischen Einordnungen,
+Mehrfachauswahl und Teilpunkten.
 
 ## Acht neue Musikspiele – Paket 4: Music Timeline
 
