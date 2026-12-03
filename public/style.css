@@ -59,3 +59,15 @@ button.catalog-row{width:100%;border:0;border-top:1px solid var(--line);border-r
 #jeopardy-settings,#jeopardy-answer{margin-block:1rem}
 #jeopardy-stage:focus{outline:none}
 [data-jeopardy-focus]{min-height:44px}
+#connections-settings,#connections-answer{margin-block:1rem}
+#connections-answer fieldset{margin:0;padding:0;border:0;min-width:0}
+#connections-answer legend{font-weight:700;margin-bottom:.6rem}
+.connection-picks,.connection-terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr));gap:.5rem}
+.connection-pick{display:flex;align-items:center;gap:.45rem;min-height:44px;margin:0;padding:.5rem;border:1px solid var(--line);border-radius:.7rem;overflow-wrap:anywhere}
+.connection-pick input{width:1rem;height:1rem;margin:0;flex:none;accent-color:var(--accent)}
+.connection-pick:has(input:checked){border-color:var(--accent)}
+.connection-pick:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.connection-terms{list-style:none;padding:0}
+.connection-terms li{border:1px solid var(--line);border-radius:.65rem;padding:.45rem .6rem;overflow-wrap:anywhere}
+.connection-group{margin-block:.65rem;padding:.65rem;border:1px solid var(--line);border-radius:.85rem}
+.connection-group h3{margin:.25rem 0}

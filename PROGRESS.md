@@ -1,5 +1,30 @@
 # Music-Worlds — Fortschritt
 
+## Acht neue Musikspiele – Paket 8: Music Connections
+
+Stand 02.12.2026. Solo oder mit bis zu zehn Personen. In der Variante
+Gemeinsame Verbindung wählt jeder die belegte Gemeinsamkeit von vier
+Einträgen. Die Gruppenvariante bietet 16 Begriffe für vier Vierergruppen.
+Fünf Verbindungsrätsel und vier Gruppenbretter decken beide
+Schwierigkeitsgrade ab. Kontrollfragen prüfen, ob eine vollständige
+Gruppierung mehrdeutig oder unmöglich ist. Die Rätsel zeigen erst bei
+der Auflösung ihre Erklärungen und Quellen.
+
+Teilnehmende haben eigene Fehlversuche, Tipps und Zuordnungen. Neuladen
+lädt eingereichte Versuche und bereits gelöste Gruppen erneut.
+Die Auflösung startet, wenn alle fertig sind oder die Frist abläuft.
+Die richtige Verbindung zählt vier Punkte, jede richtige Gruppe zwei
+Punkte. Ein Fehlversuch oder Tipp kostet einen Punkt. Punkte werden
+in Profil und Bestenliste übernommen. Migration 016 registriert den Modus.
+
+63 Unit-Tests, 465 isolierte PostgreSQL-Prüfungen, Typprüfung, Lint,
+Audit und Worker-Build bestanden. Migration 016 lief in QA. Chromium
+spielte mit Deutsch und Tastatur bei 1280 px sowie Englisch und Touch
+bei 320 px beide Rätselvarianten vollständig durch, darunter das
+Expertengruppenrätsel im Mehrspielerspiel. Geprüft sind Tipps, begrenzte
+Fehlversuche, Quellen, Sprachwechsel mit erhaltener Auswahl, Reload,
+Punkte und Profile. Veröffentlichung und Live-Abnahme folgen.
+
 ## Acht neue Musikspiele – Paket 7: Music Jeopardy
 
 Stand 02.12.2026. Solo oder in zwei Teams mit insgesamt bis zu zehn

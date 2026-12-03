@@ -9,6 +9,8 @@ import {t} from '../src/i18n';
 import {hubConfig} from '../src/worlds-auth';
 import {timelineReleases} from '../src/core/timeline-releases';
 import {jeopardyQuestion,jeopardyQuestionIds} from '../src/core/jeopardy-questions';
+import {groupBoards,links} from '../src/core/connection-puzzles';
+import {connectionLinks} from '../src/i18n/connection-puzzles.en';
 import {seedContributions} from '../src/seed-data';
 import {migrate} from './migrate';
 import {seed} from './seed';
@@ -35,6 +37,7 @@ async function newClient(name:string,language:'de'|'en'='de'){
 }
 let a:Client,b:Client,c:Client,genreHost:Client,genreGuest:Client;
 const quizPlayers:Client[]=[];
+const connectionPlayers:Client[]=[];
 async function checkCentralSignOut(linked:Client,unrelated:Client){
   const pair=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);
   const {kty,crv,x}=await crypto.subtle.exportKey('jwk',pair.publicKey);
@@ -515,6 +518,70 @@ try{
     [[400,6,true,'music-jeopardy'],[400,6,true,'music-jeopardy'],[300,6,false,'music-jeopardy']]);
   const quizStats=(await request(quizTeammate,'/me')).body.stats;
   eq(quizStats.jeopardyGames,1);eq(quizStats.jeopardyPoints,400);
+  connectionPlayers.push(await newClient('Integration Connections Host'));
+  connectionPlayers.push(await newClient('Integration Connections Guest','en'));
+  const [puzzleHost,puzzleGuest]=connectionPlayers;
+  const puzzleRoom=await request(puzzleHost,'/rooms','POST',{mode:'music-connections'});
+  eq(puzzleRoom.status,201);
+  let puzzle=puzzleRoom.body;
+  const puzzlePath='/rooms/'+puzzle.code;
+  const puzzleRequest=(client:Client,action:string,extra:Record<string,unknown>={})=>
+    request(client,puzzlePath+'/action','POST',{version:puzzle.version,match:puzzle.match,round:puzzle.roundIndex,action,...extra});
+  const puzzleAct=async(client:Client,action:string,extra:Record<string,unknown>={})=>{
+    const response=await puzzleRequest(client,action,extra);
+    eq(response.status,200);puzzle=response.body;
+  };
+  const puzzleJoin=await request(puzzleGuest,puzzlePath+'/join','POST',{});
+  eq(puzzleJoin.status,200);puzzle=puzzleJoin.body;
+  await puzzleAct(puzzleHost,'settings',{connectionSettings:{variant:'groups',difficulty:'expert'}});
+  await puzzleAct(puzzleHost,'start');
+  const groupsMatch=puzzle.match;
+  const terms=puzzle.connections.puzzle.terms as {id:string;label:{de:string;en:string}}[];
+  eq(terms.length,16);eq(puzzle.connections.puzzle.solution,null);eq(puzzle.connections.own.tries,3);
+  eq((await request(c,puzzlePath)).status,403);
+  const invalid=await puzzleRequest({...puzzleHost,language:'en'},'answer',{terms:terms.slice(0,3).map(term=>term.id)});
+  eq(invalid.status,400);eq(invalid.body.error,t('en','connections.chooseFour'));
+  const board=Object.values(groupBoards).find(board=>board.entries.every(entry=>terms.some(term=>term.label.en===entry.term.en)))!;
+  const [one,two,three,four]=board.groups.map(relation=>board.entries.filter(entry=>entry.relations.includes(relation))
+    .map(entry=>terms.find(term=>term.label.en===entry.term.en)!.id));
+  const firstGuess={terms:[one[0],one[1],two[0],two[1]]};
+  const puzzleRace=await Promise.all([puzzleRequest(puzzleHost,'answer',firstGuess),puzzleRequest(puzzleHost,'answer',firstGuess)]);
+  eq(puzzleRace.map(item=>item.status).sort(),[200,409]);
+  puzzle=(await request(puzzleHost,puzzlePath)).body;
+  eq(puzzle.connections.own.tries,2);
+  eq((await puzzleRequest(puzzleHost,'answer',{terms:[...firstGuess.terms].reverse()})).status,409);
+  await puzzleAct(puzzleHost,'hint');
+  eq(puzzle.connections.puzzle.hint.length,1);
+  const privatePuzzle=(await request(puzzleGuest,puzzlePath)).body.connections;
+  eq(privatePuzzle.puzzle.hint,[]);eq(privatePuzzle.own.tries,3);
+  await puzzleAct(puzzleHost,'answer',{terms:one});
+  const reconnected=await request(puzzleHost,puzzlePath+'/join','POST',{});
+  eq(reconnected.status,200);puzzle=reconnected.body;
+  eq(puzzle.connections.puzzle.terms.length,12);eq(puzzle.connections.puzzle.solved.length,1);
+  for(const terms of [two,three,four])await puzzleAct(puzzleHost,'answer',{terms});
+  eq(puzzle.phase,'voting');
+  eq((await request(puzzleGuest,puzzlePath)).body.connections.puzzle.solution,null);
+  await puzzleAct(puzzleGuest,'answer',{terms:four});
+  await sql`UPDATE rooms SET state=jsonb_set(state,'{connections,deadline}','0'::jsonb) WHERE code=${puzzle.code}`;
+  puzzle=(await request(puzzleGuest,puzzlePath)).body;
+  eq(puzzle.phase,'finished');
+  eq(puzzle.connections.puzzle.solution.length,4);
+  eq(puzzle.connections.puzzle.solution.every((result:{sources:string[]})=>result.sources.length>0),true);
+  eq((await sql`SELECT score,rounds,won,mode FROM results WHERE match_id=${groupsMatch} ORDER BY score DESC`)
+    .map(row=>[row.score,row.rounds,row.won,row.mode]),[[6,1,true,'music-connections'],[2,1,false,'music-connections']]);
+  await puzzleAct(puzzleHost,'rematch');
+  await puzzleAct(puzzleHost,'settings',{connectionSettings:{variant:'link',difficulty:'standard'}});
+  await puzzleAct(puzzleHost,'start');
+  const link=puzzle.connections.puzzle;
+  const linkId=(Object.keys(links) as (keyof typeof links)[]).find(id=>links[id].terms.every(term=>link.terms.includes(term)))!;
+  const linkAnswer=link.choices.find((choice:{label:{en:string}})=>choice.label.en===connectionLinks[linkId].answer).id;
+  await puzzleAct(puzzleHost,'answer',{answer:linkAnswer});
+  eq(puzzle.connections.puzzle.solution,null);
+  await puzzleAct(puzzleGuest,'pass');
+  eq(puzzle.phase,'finished');
+  eq(puzzle.connections.puzzle.solution.en.answer,connectionLinks[linkId].answer);
+  const puzzleStats=(await request(puzzleHost,'/me')).body.stats;
+  eq(puzzleStats.connectionGames,2);eq(puzzleStats.connectionPoints,10);
   const legacy=await newClient('Legacy fixture'),oldId=crypto.randomUUID(),oldInput=seedContributions[0];
   try{
     await sql`INSERT INTO contributions (id,author_id,body,fingerprint) VALUES(${oldId},${legacy.id},${JSON.stringify(oldInput)}::jsonb,${crypto.randomUUID()})`;
@@ -574,5 +641,5 @@ try{
   finally{await sql`DELETE FROM profiles WHERE id=${linked.id}`;}
   console.log(`${checks} integration assertions passed: real isolated PostgreSQL, bilingual profile/error persistence, concurrent votes/edits, moderation, rights, reports, deletion, reload, localized SEO and signed central sign-out.`);
 }finally{
-  for(const client of [a!,b!,c!,genreHost!,genreGuest!,...quizPlayers].filter(Boolean)){try{await request(client,'/me','DELETE',{confirm:'DELETE'});}catch{}}
+  for(const client of [a!,b!,c!,genreHost!,genreGuest!,...quizPlayers,...connectionPlayers].filter(Boolean)){try{await request(client,'/me','DELETE',{confirm:'DELETE'});}catch{}}
 }

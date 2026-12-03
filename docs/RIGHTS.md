@@ -223,3 +223,44 @@ in beiden Sprachen in dieselbe Reihenfolge. Freitextvarianten werden
 redaktionell ergänzt. Mehrere Karten pro Kategorie und Punktestufe
 werden beim Start zufällig gezogen. Bestehende Kartenschlüssel für
 laufende Räume beibehalten.
+
+## Music Connections – Daten und eindeutige Lösungen
+
+`src/core/connection-puzzles.ts` speichert Künstler- und Werkbezeichnungen
+sowie die Quellen. Aussagen und Erklärungen wurden für das Spiel
+formuliert und liegen in den getrennten DE/EN-Katalogen. Das Spiel
+verwendet Werktitel und überprüfbare Fakten. Die Oberfläche spielt
+keine Aufnahmen ab und zeigt keine Songtexte, Filmbilder oder Cover.
+
+Die Rätsel zur gemeinsamen Verbindung nutzen Künstlerdokumentationen,
+Veröffentlichungskataloge und Archive. Die 1979-Karte bezieht sich bei
+`The Wall` und `London Calling` auf Großbritannien, bei `Voulez-Vous`
+auf Schweden und bei `Off the Wall` auf die USA.
+[ABBA](https://abbasite.com/story/) ·
+[Roxette](https://roxette.se/index.php) ·
+[Europe](https://www.europetheband.com/about) ·
+[The Hives](https://thehives.com/bio/) ·
+[Miles Davis](https://www.milesdavis.com/news/miles-smiles-inducted-into-2016-grammy-hall-of-fame/) ·
+[Prince](https://discography.prince.com/albums/originals) ·
+[Pink Floyd](https://archive.pinkfloyd.com/history/timeline_1979) ·
+[The Clash](https://www.theclash.com/music/london-calling/) ·
+[Michael Jackson](https://www.michaeljackson.com/albums/off-the-wall/).
+
+Die Gruppenregeln legen die Prüfgrundlage offen. Albumkünstler und
+Veröffentlichungsjahrzehnte stammen aus den belegten Originalausgaben
+von Music Timeline sowie Nirvanas Albumarchiv. Instrumente verwenden
+die übliche Orchesterfamilie. Bei Filmen zählt der belegte Komponist
+der Filmmusik der genannten Fassung.
+[Philharmonia zu Instrumentenfamilien](https://philharmonia.co.uk/resources/instruments/) ·
+[Nirvana](https://www.nirvana.com/releases-archive/nevermind/) ·
+[Los Angeles Philharmonic zu John Williams](https://www.hollywoodbowl.com/posts/la-phil-dedicates-the-hollywood-bowls-iconic-stage-to-john-williams) ·
+[Howard Shore](https://howardshore.com/the-essential-howard-shore/) ·
+[Hans Zimmer](https://www.hanszimmerlive.com/hans-zimmer-live-the-next-level/) ·
+[Alan Silvestri](https://www.alansilvestri.com/filmography-back-to-the-future-80.htm).
+
+Neue Gruppenbretter brauchen sechzehn eindeutige Einträge, vier
+belegte Gruppen und eine klare gemeinsame Fragestellung. Der Test zählt
+vollständige Viereraufteilungen anhand der erfassten Beziehungen und
+verlangt genau eine. Beim redaktionellen Prüfen Alternativdeutungen
+innerhalb der Fragestellung berücksichtigen und bei Bedarf Begriffe
+ersetzen oder die Fragestellung präzisieren.

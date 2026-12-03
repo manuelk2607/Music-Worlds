@@ -1,4 +1,4 @@
-export const gameModes = ['song-battle', 'blind-ranking', 'playlist-challenge', 'music-timeline', 'higher-or-lower', 'genre-detective', 'music-jeopardy'] as const;
+export const gameModes = ['song-battle', 'blind-ranking', 'playlist-challenge', 'music-timeline', 'higher-or-lower', 'genre-detective', 'music-jeopardy', 'music-connections'] as const;
 export type GameMode = typeof gameModes[number];
 
 export const playlistTopics = ['roadtrip', 'credits', 'motivation', 'genreShift', 'mustHear', 'custom'] as const;
@@ -19,3 +19,6 @@ export const jeopardySizes = [2, 4, 6] as const;
 export const jeopardyTimers = [0, 30, 60] as const;
 export type JeopardyCategory = typeof jeopardyCategories[number];
 export type JeopardyTier = typeof jeopardyTiers[number];
+
+export const connectionVariants = ['link', 'groups'] as const;
+export type ConnectionVariant = typeof connectionVariants[number];
