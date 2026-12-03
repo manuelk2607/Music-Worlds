@@ -1,5 +1,22 @@
 # Music-Worlds — Fortschritt
 
+## Gesamtabnahme – alle acht Spiele produktiv
+
+Abgeschlossen am 03.12.2026. Die acht Spielpakete wurden in der
+vorgegebenen Reihenfolge geprüft, auf `main` veröffentlicht und einzeln
+produktiv kontrolliert. Der letzte Worker enthält alle acht Modi. Neue
+Titelquizräume und Quizbeiträge sind gesperrt. Der vorhandene historische
+Bestand bleibt abrufbar, soweit die vorhandenen Berechtigungen es erlauben.
+
+Gemeinsame Räume, Wiedereinstieg, Punkte, Profile und Bestenlisten sind
+in den Paketen unten geprüft. Alle acht Spiele liefen im Browser in
+isolierter QA. Der Live-Abgleich bestätigte die Modusdefinitionen,
+die öffentlichen Seiten, den Worlds-Anmeldeweg und die zugehörigen
+Browserdateien. Automatische Tests prüfen die Entfernung temporärer
+Video-IDs bei Abschluss, Abbruch, Fristablauf und verwaisten Räumen.
+Quelle, Zweck und Aufbewahrung der Daten stehen in `docs/RIGHTS.md`.
+Alle vorgesehenen Arbeitspakete sind abgeschlossen.
+
 ## Sprachumschaltung – Abschlussprüfung
 
 Stand 03.12.2026. Navigation, Anmeldung, Profil, Spieloberflächen,
@@ -27,7 +44,14 @@ beide Formularfehlermeldungen,
 unveränderte Beitragstexte sowie erhaltene Entwürfe, Filter und
 Rundeinstellungen. Die Worlds-Prüfung bestätigte den Wechsel mit
 derselben Sitzung und unveränderten übrigen Profildaten. Keine offenen
-Übersetzungen festgestellt. Veröffentlichung dieses Sprachpakets folgt.
+Übersetzungen in den geprüften Abläufen festgestellt.
+
+Produktion: Sprachpaket `a33b494`, endgültiger Release `4f02ff9`, Worker
+`4473bd70-2e52-41c9-9ad4-32fe2649534e`.
+[Release-Prüfung](https://github.com/manuelk2607/Music-Worlds/actions/runs/47006425299)
+und unabhängiger Live-Smoke bestanden. Bestätigt sind der exakte
+Release, DE/EN-Anmeldeweiterleitungen, Hostbindung der Sitzungscookies,
+Sprachkennzeichnungen, Indexgrenzen, Katalog und Zugriffsschutz.
 
 ## Acht neue Musikspiele – Paket 8: Music Connections
 
