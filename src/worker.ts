@@ -14,7 +14,7 @@ import { genreTypes, type GenreId } from './core/genre-options';
 import { connectionVariants, gameModes, jeopardyCategories, playlistTopics, scoredDifficulty, timelinePeriods } from './core/game-options';
 import { publicPages,seoHTML,indexablePage } from './seo';
 import { validateUpload,type PrivateStorage,type MediaPurpose } from './media';
-import {isMessageKey,localeFrom,localePath,t,type Locale} from './i18n';
+import {acceptLanguage,isMessageKey,localeFrom,localePath,locales,t,type Locale} from './i18n';
 import type {MessageKey} from './i18n/de';
 import {backchannelLogout,callback,cookie,logout,readCookie,sameOrigin,SESSION_COOKIE,startLogin,startLoginLink} from '@worlds-hub/auth';
 import {hash as authHash} from '@worlds-hub/auth/store';
@@ -326,6 +326,11 @@ async function api(req:Request,env:Env){
       FROM results WHERE profile_id=${me.id}`;
     return json({...me,stats:stats[0],hub:{enabled:hubConfigured(env),url:env.HUB_ORIGIN},achievements:[...(stats[0].games?['first_session']:[]),...(stats[0].points>=10?['ten_titles']:[])]});
   }
+  if(path==='/api/me/language'&&method==='PATCH'){
+    const {language}=z.object({language:z.enum(locales)}).strict().parse(await body(req));
+    await db`UPDATE profiles SET language=${language} WHERE id=${me.id}`;
+    return json({language});
+  }
   if(path==='/api/me'&&method==='PATCH'){
     const input=profileSchema.parse(await body(req));await db`UPDATE profiles SET name=${input.name},theme=${input.theme},language=${input.language} WHERE id=${me.id}`;return json(input);
   }
@@ -534,7 +539,7 @@ export default {
   async fetch(req:Request,env:Env):Promise<Response>{
     let r:Response;const url=new URL(req.url),path=url.pathname,indexing=env.PUBLIC_INDEXING==='true';
     const signIn=['/auth/start','/auth/login','/auth/callback'].includes(path);
-    const preferred=localeFrom(req.headers.get('X-MW-Language')||req.headers.get('Accept-Language')?.split(',')[0]);
+    const preferred=localeFrom(req.headers.get('X-MW-Language'),acceptLanguage(req.headers.get('Accept-Language')));
     const requestLocale=signIn?localeFrom(url.searchParams.get('ui_locales'),preferred):preferred;
     try{
       if(path.startsWith('/auth/'))r=await worldsAuth(req,env);

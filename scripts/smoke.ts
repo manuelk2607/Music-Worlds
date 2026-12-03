@@ -53,26 +53,31 @@ if(process.env.EXPECT_WORLDS_AUTH==='true'){
   assert.equal(status.enabled,true);
   assert.equal(status.legacyGuest,false,'Only the Worlds login may be available in production');
   assert.equal(health.hubAuth,true);
-  const start=await new Promise<{status?:number;location?:string;cookies:string[]}>((resolve,reject)=>{
-    const request=get(origin+'/auth/start?next=%2Fen%23profil&ui_locales=en',{
-      headers:{'Sec-Fetch-Mode':'navigate','Sec-Fetch-Dest':'document'},timeout:10_000,
-    },response=>{
-      response.resume();
-      resolve({status:response.statusCode,location:response.headers.location,cookies:response.headers['set-cookie']??[]});
+  for(const [locale,profile] of [['de','/#profil'],['en','/en#profil']]){
+    const query=new URLSearchParams({next:profile,ui_locales:locale});
+    const start=await new Promise<{status?:number;location?:string;cookies:string[]}>((resolve,reject)=>{
+      const request=get(origin+'/auth/start?'+query,{
+        headers:{'Sec-Fetch-Mode':'navigate','Sec-Fetch-Dest':'document'},timeout:10_000,
+      },response=>{
+        response.resume();
+        resolve({status:response.statusCode,location:response.headers.location,cookies:response.headers['set-cookie']??[]});
+      });
+      request.on('error',reject);
+      request.on('timeout',()=>request.destroy(new Error('Worlds login timed out')));
     });
-    request.on('error',reject);
-    request.on('timeout',()=>request.destroy(new Error('Worlds login timed out')));
-  });
-  assert.equal(start.status,303);
-  const target=new URL(start.location!);
-  assert.equal(target.searchParams.get('redirect_uri'),origin+'/auth/callback');
-  assert.equal(target.searchParams.get('code_challenge_method'),'S256');
-  const binding=start.cookies.find(cookie=>cookie.startsWith('__Host-worlds-transaction='));
-  assert.match(binding??'',/HttpOnly; Secure; SameSite=Lax/i);
-  const interrupted=await fetch(origin+'/auth/callback',{headers:{Accept:'text/html','Accept-Language':'en'}});
-  assert.equal(interrupted.status,400);
-  assert.equal(interrupted.headers.get('referrer-policy'),'no-referrer');
-  assert.match(await interrupted.text(),/href="\/en#profil"/);
+    assert.equal(start.status,303);
+    const target=new URL(start.location!);
+    assert.equal(target.searchParams.get('redirect_uri'),origin+'/auth/callback');
+    assert.equal(target.searchParams.get('code_challenge_method'),'S256');
+    assert.equal(target.searchParams.get('ui_locales'),locale);
+    const binding=start.cookies.find(cookie=>cookie.startsWith('__Host-worlds-transaction='));
+    assert.match(binding??'',/HttpOnly; Secure; SameSite=Lax/i);
+    assert.doesNotMatch(binding??'',/Domain=/i);
+    const interrupted=await fetch(origin+'/auth/callback',{headers:{Accept:'text/html','Accept-Language':locale}});
+    assert.equal(interrupted.status,400);
+    assert.equal(interrupted.headers.get('referrer-policy'),'no-referrer');
+    assert.ok((await interrupted.text()).includes('href="'+profile+'"'));
+  }
 }
 const catalog=await (await fetch(origin+'/api/catalog')).json() as any;assert.ok(catalog.available>=8);assert.ok(catalog.songs.length>=8);
 const privateRoute=await fetch(origin+'/api/me');assert.equal(privateRoute.status,401);assert.match(privateRoute.headers.get('cache-control')||'',/no-store/);

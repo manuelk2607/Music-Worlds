@@ -3,8 +3,23 @@ import {en} from './en';
 export const locales=['de','en'] as const;
 export type Locale=typeof locales[number];
 const messages={de,en};
+function supportedLocale(value:unknown):Locale|undefined{
+  const code=String(value||'').trim().toLowerCase().split(/[-_]/)[0];
+  return locales.find(locale=>locale===code);
+}
 export function localeFrom(value:unknown,fallback:Locale='de'):Locale{
-  const code=String(value||'').trim().toLowerCase().split(/[-_]/)[0];return code==='en'?'en':code==='de'?'de':fallback;
+  return supportedLocale(value)??fallback;
+}
+export function preferredLocale(languages:readonly string[]):Locale{
+  return languages.map(supportedLocale).find(locale=>locale!==undefined)??'de';
+}
+export function acceptLanguage(header:string|null):Locale{
+  const preferences=(header??'').split(',').map(entry=>{
+    const [tag,quality]=entry.trim().split(/\s*;\s*q=/i);
+    return {tag,weight:quality===undefined?1:Number(quality)};
+  });
+  return preferredLocale(preferences.filter(({weight})=>weight>0&&weight<=1)
+    .sort((a,b)=>b.weight-a.weight).map(({tag})=>tag));
 }
 export function t(locale:Locale,key:MessageKey,values:Record<string,string|number>={}):string{
   return messages[locale][key].replace(/\{(\w+)\}/g,(_,name:string)=>String(values[name]??`{${name}}`));

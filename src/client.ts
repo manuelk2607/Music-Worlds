@@ -7,7 +7,7 @@ import { connectionsContent, type ConnectionRoom } from './connections-ui';
 import { comparisonContent, type ComparisonRoom } from './comparison-ui';
 import { timelineContent, type TimelineRoom } from './timeline-ui';
 import { gameModes, type GameMode } from './core/game-options';
-import {date as formatDate,isMessageKey,localeFrom,localeFromPath,localePath,number as formatNumber,t,type Locale} from './i18n';
+import {date as formatDate,isMessageKey,localeFrom,localePath,number as formatNumber,preferredLocale,t,type Locale} from './i18n';
 import {rememberWorldsReturn,takeWorldsReturn} from './worlds-return';
 type Data=Record<string,any>;
 const main=document.querySelector<HTMLElement>('main')!,dialog=document.querySelector<HTMLDialogElement>('#dialog')!;
@@ -21,7 +21,8 @@ let helpState={key:'',hintOpen:false,hintSeen:false,albumOpen:false};
 let worlds:{enabled:boolean;authenticated?:boolean;csrf?:string;legacyGuest?:boolean;guestLink?:boolean;existingGuest?:boolean;guestMigrationPending?:boolean}={enabled:false};
 const usesWorldsLogin=()=>worlds.enabled||!worlds.legacyGuest;
 const storedLocale=localStorage.getItem('mw-language');
-let locale:Locale=storedLocale?localeFrom(storedLocale):(['/spiele','/ueber'].includes(location.pathname)?'de':location.pathname.startsWith('/en')?'en':localeFrom(navigator.languages?.[0]||navigator.language));
+let locale:Locale=storedLocale?localeFrom(storedLocale):(['/spiele','/ueber'].includes(location.pathname)?'de':location.pathname.startsWith('/en')?'en':preferredLocale(navigator.languages?.length?navigator.languages:[navigator.language]));
+let languageChange=Promise.resolve();
 const tr=(key:Parameters<typeof t>[1],values:Record<string,string|number>={})=>t(locale,key,values);
 const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const $=<T extends HTMLElement>(selector:string,root:ParentNode=document)=>root.querySelector<T>(selector)!;
@@ -95,12 +96,57 @@ function shell(){
   document.querySelectorAll<HTMLAnchorElement>('a.brand').forEach(a=>a.href=localePath('/',locale)+'#spielen');
   const canonical=document.querySelector<HTMLLinkElement>('link[rel=canonical]');if(canonical)canonical.href=location.origin+localePath(location.pathname,locale);
 }
-async function selectLanguage(next:Locale){
-  if(next===locale)return;locale=next;localStorage.setItem('mw-language',locale);history.replaceState(null,'',localePath(location.pathname,locale)+location.hash);shell();
-  if(me){me.language=locale;await api('/me','PATCH',{name:me.name,theme:me.theme,language:locale});}
-  if(room&&['playlist-challenge','music-timeline','higher-or-lower','genre-detective','music-jeopardy','music-connections'].includes(room.mode)&&location.hash==='#raum/'+room.code){
+function formKey(form:HTMLFormElement){
+  return form.id||(form.dataset.review&&`review:${form.dataset.review}:${form.dataset.revision}`);
+}
+function restoreFormDraft(before:HTMLFormElement,after:HTMLFormElement){
+  const selector='input, select, textarea';
+  type Control=HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement;
+  const original=Array.from(before.querySelectorAll<Control>(selector));
+  after.querySelectorAll<Control>(selector).forEach(field=>{
+    const name=field.name||field.id;
+    if(!name||(after.id==='profile-form'&&name==='language')||field.type==='file')return;
+    const former=original.find(control=>(control.name||control.id)===name&&control.type===field.type);
+    if(!former)return;
+    if(field instanceof HTMLInputElement&&former instanceof HTMLInputElement&&
+      (field.type==='checkbox'||field.type==='radio')){
+      if(former.checked!==former.defaultChecked)field.checked=former.checked;
+    }else if(field instanceof HTMLSelectElement&&former instanceof HTMLSelectElement){
+      if(former.selectedOptions[0]?.defaultSelected||!Array.from(field.options).some(option=>option.value===former.value))return;
+      if(former.selectedIndex!==0||Array.from(former.options).some(option=>option.defaultSelected))field.value=former.value;
+    }else if((former instanceof HTMLInputElement||former instanceof HTMLTextAreaElement)&&former.value!==former.defaultValue){
+      field.value=former.value;
+    }
+  });
+}
+function selectLanguage(next:Locale){
+  const change=languageChange.then(()=>applyLanguage(next));
+  languageChange=change.catch(()=>{});
+  return change;
+}
+async function applyLanguage(next:Locale){
+  if(next===locale)return;
+  const currentPage=location.hash;
+  const previousForms=new Map(Array.from(main.querySelectorAll('form')).map(form=>[formKey(form),form]));
+  locale=next;
+  localStorage.setItem('mw-language',locale);
+  history.replaceState(null,'',localePath(location.pathname,locale)+currentPage);
+  shell();
+  if(room&&currentPage==='#raum/'+room.code){
     document.title=tr('title.room');renderRoom();
   }else await route();
+  if(locale===next&&location.hash===currentPage){
+    main.querySelectorAll('form').forEach(form=>{
+      const key=formKey(form),before=key&&previousForms.get(key);
+      if(before&&before!==form&&(!room||currentPage!=='#raum/'+room.code||
+        ['battle-settings','rank-settings','answer-form'].includes(form.id)))restoreFormDraft(before,form);
+    });
+    main.querySelector('#query')?.dispatchEvent(new Event('input'));
+  }
+  if(me){
+    await api('/me/language','PATCH',{language:next});
+    me.language=next;
+  }
 }
 function home(){
   main.innerHTML=`<section class="hero"><div><div class="eyebrow">${tr('home.kicker')}</div><h1>${tr('home.title')}</h1><p>${tr('home.text')}</p>${buttons(`<button class="primary" data-create>${tr('home.create')} <span>↗</span></button><button class="ghost" data-join>${tr('home.join')}</button>`)}<div class="micro">${tr('home.micro')}</div></div><div class="art" aria-hidden="true"><div class="art-label">MUSIC WORLDS — VOL. 01</div><div class="big-type">PRESS<br>PLAY.</div><div class="record"></div><span class="art-arrow">↗</span><div class="art-caption">${tr('home.artCaption')}</div></div></section>
@@ -155,10 +201,10 @@ function renderContribution(){
       <p class="minor">${tr('catalog.metadataSource')}</p>
       <div class="info">${tr('contribute.private')}</div>${buttons(`<button class="primary">${editing?tr('contribute.submitEdit'):tr('contribute.submit')}</button>${editing?`<button type="button" id="cancel-edit" class="ghost">${tr('common.cancel')}</button>`:''}`)}</form>
     <aside><div class="panel"><h3>${tr('contribute.mine')}</h3>
-      ${own.length?own.map(o=>`<article class="contribution" lang="${esc(o.body.song.language||'und')}">
+      ${own.length?own.map(o=>`<article class="contribution">
       <span class="pill ${o.status==='approved'?'green':''}">${statusName()[o.status]}</span>
-      <h3>${esc(o.body.song.title)}</h3><p>${esc(o.body.song.artists.join(', '))}</p>
-      ${o.body.kind==='metadata'?'':`<small>${tr('catalog.archived')}</small><p>${esc(o.body.prompt)}</p>`}
+      <div lang="${esc(o.body.song.language||'und')}"><h3>${esc(o.body.song.title)}</h3><p>${esc(o.body.song.artists.join(', '))}</p></div>
+      ${o.body.kind==='metadata'?'':`<small>${tr('catalog.archived')}</small><p lang="${esc(o.body.song.language||'und')}">${esc(o.body.prompt)}</p>`}
       ${o.review?.reason?`<p>${tr('contribute.review',{reason:esc(o.review.reason)})}${o.review.reviewedAt?` · ${formatDate(locale,o.review.reviewedAt)}`:''}</p>`:''}
       <div class="actions">${o.body.kind==='metadata'?`<button class="small ghost" data-edit="${o.id}">${tr('common.edit')}</button>`:''}
       ${o.status!=='withdrawn'?`<button class="small danger ghost" data-withdraw="${o.id}">${tr('common.withdraw')}</button>`:''}</div></article>`).join(''):`<p>${tr('contribute.empty')}</p>`}</div></aside></div>`;
@@ -213,7 +259,7 @@ async function profile(){
   if(s.connectionGames)stats.push([tr('connections.profileGames'),formatNumber(locale,s.connectionGames)],
     [tr('connections.profilePoints'),formatNumber(locale,s.connectionPoints)]);
   if(s.quizRounds)stats.push([tr('profile.correct'),formatNumber(locale,s.quizPoints/s.quizRounds,{style:'percent',maximumFractionDigits:0})]);
-  main.innerHTML=pageTitle(tr('profile.kicker'),tr('profile.hello',{name:esc(me!.name)}),tr('profile.text'))+`<div class="stats">${stats.map(([l,v])=>`<div class="panel"><div class="stat">${v}</div><p>${l}</p></div>`).join('')}</div><div class="split"><div class="panel"><h3>${tr('profile.board')}</h3>${board.players.length?board.players.map((p:Data,i:number)=>`<div class="leader"><span>${formatNumber(locale,i+1)}. &nbsp; ${esc(p.name)}<br><small>${formatNumber(locale,p.games)} ${tr(p.games===1?'profile.gameOne':'profile.gameMany')}</small></span><b>${formatNumber(locale,p.points)} ${tr(p.points===1?'profile.pointOne':'profile.pointMany')}</b></div>`).join(''):`<p>${tr('profile.first')}</p>`}</div><aside><form class="panel" id="profile-form"><h3>${tr('profile.settings')}</h3>${field(tr('session.name'),'name',me!.name,'required maxlength="40"')}<label>${tr('profile.appearance')}<select name="theme"><option value="dark">${tr('profile.dark')}</option><option value="light" ${me!.theme==='light'?'selected':''}>${tr('profile.light')}</option></select></label><label>${tr('profile.language')}<select name="language"><option value="de" ${locale==='de'?'selected':''}>Deutsch (DE)</option><option value="en" ${locale==='en'?'selected':''}>English (EN)</option></select></label><button class="primary">${tr('common.save')}</button></form><div class="panel"><h3>${tr('profile.achievements')}</h3>${me!.achievements.length?me!.achievements.map((a:string)=>`<span class="pill green">✦ ${tr(a==='first_session'?'achievement.first_session':'achievement.ten_titles')}</span>`).join(''):`<p>${tr('profile.noAchievement')}</p>`}</div><div class="info"><b>${tr('profile.hubTitle')}</b><br>${tr('profile.hubText')}</div><button id="logout" class="ghost danger">${tr('profile.logout')}</button></aside></div>`;
+  main.innerHTML=pageTitle(tr('profile.kicker'),tr('profile.hello',{name:esc(me!.name)}),tr('profile.text'))+`<div class="stats">${stats.map(([l,v])=>`<div class="panel"><div class="stat">${v}</div><p>${l}</p></div>`).join('')}</div><div class="split"><div class="panel"><h3>${tr('profile.board')}</h3>${board.players.length?board.players.map((p:Data,i:number)=>`<div class="leader"><span>${formatNumber(locale,i+1)}. &nbsp; ${esc(p.name)}<br><small>${formatNumber(locale,p.games)} ${tr(p.games===1?'profile.gameOne':'profile.gameMany')}</small></span><b>${formatNumber(locale,p.points)} ${tr(p.points===1?'profile.pointOne':'profile.pointMany')}</b></div>`).join(''):`<p>${tr('profile.first')}</p>`}</div><aside><form class="panel" id="profile-form"><h3>${tr('profile.settings')}</h3>${field(tr('session.name'),'name',me!.name,'required maxlength="40"')}<label>${tr('profile.appearance')}<select name="theme"><option value="dark">${tr('profile.dark')}</option><option value="light" ${me!.theme==='light'?'selected':''}>${tr('profile.light')}</option></select></label><label>${tr('profile.language')}<select name="language"><option value="de" lang="de" ${locale==='de'?'selected':''}>Deutsch (DE)</option><option value="en" lang="en" ${locale==='en'?'selected':''}>English (EN)</option></select></label><button class="primary">${tr('common.save')}</button></form><div class="panel"><h3>${tr('profile.achievements')}</h3>${me!.achievements.length?me!.achievements.map((a:string)=>`<span class="pill green">✦ ${tr(a==='first_session'?'achievement.first_session':'achievement.ten_titles')}</span>`).join(''):`<p>${tr('profile.noAchievement')}</p>`}</div><div class="info"><b>${tr('profile.hubTitle')}</b><br>${tr('profile.hubText')}</div><button id="logout" class="ghost danger">${tr('profile.logout')}</button></aside></div>`;
   $('#profile-form').onsubmit=e=>{e.preventDefault();const d=new FormData(e.target as HTMLFormElement);void run(async()=>{const next=localeFrom(d.get('language'));if(next!==locale)await selectLanguage(next);me=await api('/me','PATCH',{name:d.get('name'),theme:d.get('theme'),language:next});await profile();notice(tr('profile.saved'));});};
   const deleteButton=document.createElement('button');deleteButton.className='ghost danger';deleteButton.textContent=tr('profile.delete');$('#logout').after(deleteButton);
   if(usesWorldsLogin()){

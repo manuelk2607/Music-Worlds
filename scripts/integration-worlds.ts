@@ -116,6 +116,11 @@ try{
  const me=await (await call('/api/me',{cookie:both})).json() as {id:string;language:string;source:string};
  assert.notEqual(me.id,guestId);assert.equal(me.language,'en');assert.equal(me.source,'worlds');
  assert.deepEqual(await (await call('/api/me',{cookie:both},cutover)).json(),me);
+ const preference=await call('/api/me/language',{method:'PATCH',cookie:centralCookie,json:{language:'de'}},cutover);
+ assert.equal(preference.status,200);
+ assert.equal(preference.headers.has('set-cookie'),false);
+ assert.deepEqual(await (await call('/api/me',{cookie:centralCookie},cutover)).json(),{...me,language:'de'});
+ console.log('PASS: Worlds language preference persists without a new session or profile changes.');
  rateKeys.push('rooms:'+me.id);
  const opened=await call('/api/rooms',{method:'POST',cookie:centralCookie,json:{mode:'song-battle'}});
  assert.equal(opened.status,201);

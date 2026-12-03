@@ -82,6 +82,13 @@ try{
   eq((await request(a,'/me')).body.id,a.id);eq((await request(a,'/me')).body.language,'en');eq((await request(null,'/me')).status,401);
   const localizedError=await request(a,'/rooms/ABCD2345');eq(localizedError.status,404);eq(localizedError.body.error,'Room not found or expired.');
   eq((await request(a,'/me','PATCH',{name:'Integration A',theme:'light',language:'de'})).status,200);a.language='de';eq((await request(a,'/me')).body.language,'de');
+  eq((await request(a,'/me/language','PATCH',{language:'en'})).status,200);
+  const updatedLanguage=(await request(a,'/me')).body;
+  eq(updatedLanguage.id,a.id);eq(updatedLanguage.language,'en');eq(updatedLanguage.theme,'light');eq(updatedLanguage.name,'Integration A');
+  eq((await request(a,'/me/language','PATCH',{language:'fr'})).status,400);
+  eq((await request(a,'/me/language','PATCH',{language:'de',name:'unexpected'})).status,400);
+  eq((await request(null,'/me/language','PATCH',{language:'de'})).status,401);
+  eq((await request(a,'/me/language','PATCH',{language:'de'})).status,200);
   const sameSession=await request(a,'/session','POST',{name:'Must not replace an existing profile',theme:'dark',language:'en'});eq(sameSession.status,200);eq(sameSession.body.id,a.id);
   eq((await request(a,'/rooms','POST',{},false,true)).status,403);
   eq((await request(a,'/rooms','POST',{mode:'guess-song'})).status,400);

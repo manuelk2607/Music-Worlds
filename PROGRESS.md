@@ -1,5 +1,31 @@
 # Music-Worlds — Fortschritt
 
+## Sprachumschaltung – Abschlussprüfung
+
+Stand 03.12.2026. Navigation, Anmeldung, Profil, Spieloberflächen,
+Formulare, Meldungen und statische Seiten verwenden die zentralen
+DE/EN-Kataloge. Beim ersten Besuch zählt die erste unterstützte
+Browsersprache, sonst Deutsch. Die Auswahl liegt lokal und für
+angemeldete Personen im Musikprofil. Der Schalter speichert nur die
+Sprache. Entwürfe, Spieleinstellungen und Katalogfilter bleiben beim
+Wechsel erhalten. Eigene Text- und Musikdaten bleiben in ihrer Sprache.
+Nur die beiden Sprachfassungen der Landingpage sind indexierbar.
+
+Worlds-Anmeldung übernimmt den Sprachwunsch als OIDC-Hinweis
+`ui_locales` mit `de` oder `en`. Die Sitzungscookies bleiben an den
+jeweiligen Host gebunden. Die dauerhafte, projektübergreifende
+Profilsynchronisierung kann an die geplante zentrale Präferenz
+angeschlossen werden.
+
+64 Unit-Tests, 474 isolierte PostgreSQL-Prüfungen, Typprüfung, Lint, Audit,
+Worker-Build und Worlds-Anmeldeintegration bestanden. Der Browsertest
+bei 320 px mit Touch bestätigte Sprachpriorität und Fallback, lokale
+und profilspezifische Speicherung, beide Formularfehlermeldungen,
+unveränderte Beitragstexte sowie erhaltene Entwürfe, Filter und
+Rundeinstellungen. Die Worlds-Prüfung bestätigte den Wechsel mit
+derselben Sitzung und unveränderten übrigen Profildaten. Keine offenen
+Übersetzungen festgestellt. Veröffentlichung dieses Sprachpakets folgt.
+
 ## Acht neue Musikspiele – Paket 8: Music Connections
 
 Stand 02.12.2026. Solo oder mit bis zu zehn Personen. In der Variante
@@ -23,7 +49,15 @@ spielte mit Deutsch und Tastatur bei 1280 px sowie Englisch und Touch
 bei 320 px beide Rätselvarianten vollständig durch, darunter das
 Expertengruppenrätsel im Mehrspielerspiel. Geprüft sind Tipps, begrenzte
 Fehlversuche, Quellen, Sprachwechsel mit erhaltener Auswahl, Reload,
-Punkte und Profile. Veröffentlichung und Live-Abnahme folgen.
+Punkte und Profile.
+
+Produktion: Release `00a0504`, Worker `bf672aea-2ba4-4e29-9eb2-885c7e35655f`.
+[Release-Prüfung](https://github.com/manuelk2607/Music-Worlds/actions/runs/47005154025)
+mit 465 Datenbankprüfungen, Worlds-Anmeldung mit QA-Profil, Migration 016
+und Live-Smoke bestanden. Der unabhängige Live-Smoke bestätigte den
+ausgelieferten Commit und beide Sprachfassungen. Eine lesende Kontrolle
+der produktiven Datenbank bestätigte alle acht Modusdefinitionen, die historische Typdefinition
+und den erhaltenen Beitragsbestand.
 
 ## Acht neue Musikspiele – Paket 7: Music Jeopardy
 
