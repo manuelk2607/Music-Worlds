@@ -42,7 +42,10 @@ for(const path of [...renderedPaths,...assets]){
   if(pages.includes(path)){assert.match(content,/rel="canonical"/);assert.match(content,/application\/ld\+json/);assert.match(content,/Music-Worlds/);assert.match(content,/hreflang="de"/);assert.match(content,/hreflang="en"/);
     const landing=['/','/en'].includes(path);assert.equal(/<meta name="robots" content="([^"]+)"/.exec(content)?.[1],landing?'index,follow':'noindex,nofollow');
     if(!['/ueber','/en/about'].includes(path)){assert.match(content,/Song Battle/);assert.match(content,/Blind Ranking/);assert.match(content,/Playlist Challenge/);assert.match(content,/Music Timeline/);assert.match(content,/Higher or Lower/);assert.match(content,/Genre Detective/);assert.match(content,/Music Jeopardy/);assert.match(content,/Music Connections/);assert.doesNotMatch(content,/Errate das Lied|Guess the Song/);}
-    assert.equal(r.headers.get('X-Robots-Tag'),landing?'index, follow':'noindex, nofollow');assert.match(content,new RegExp(`<html lang="${path.startsWith('/en')?'en':'de'}"`));}
+    const english=path.startsWith('/en');
+    assert.equal(r.headers.get('X-Robots-Tag'),landing?'index, follow':'noindex, nofollow');
+    assert.ok(content.includes(`<html lang="${english?'en':'de'}"`));
+    assert.ok(content.includes(`property="og:locale" content="${english?'en_GB':'de_DE'}"`));}
   if(path==='/sitemap.xml')assert.equal((content.match(/<url>/g)||[]).length,2);
   console.log(`${path}: 200`);
 }

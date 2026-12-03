@@ -1,4 +1,4 @@
-import {localeFromPath,localePath,t,type Locale} from './i18n';
+import {localeTags,localeFromPath,localePath,t,type Locale} from './i18n';
 import type {MessageKey} from './i18n/de';
 
 type PageKind='home'|'games'|'about';
@@ -16,7 +16,7 @@ export function seoHTML(template:string,path:string,origin:string,indexing:boole
     .replace(/<title>.*?<\/title>/s,`<title>${escapeAttribute(page.title)}</title>`)
     .replace(/<meta name="description" content="[^"]*">/,`<meta name="description" content="${escapeAttribute(page.description)}">`)
     .replace(/<meta name="robots" content="[^"]*">/,`<meta name="robots" content="${robots}">`)
-    .replace('</head>',`<meta name="mw-index-root" content="${allowed}"><meta name="mw-ssr-language" content="${page.locale}"><link rel="canonical" href="${canonical}"><link rel="alternate" hreflang="de" href="${deURL}"><link rel="alternate" hreflang="en" href="${enURL}"><link rel="alternate" hreflang="x-default" href="${deURL}"><meta property="og:type" content="website"><meta property="og:site_name" content="Music-Worlds"><meta property="og:locale" content="${page.locale==='de'?'de_DE':'en_US'}"><meta property="og:title" content="${escapeAttribute(page.title)}"><meta property="og:description" content="${escapeAttribute(page.description)}"><meta property="og:url" content="${canonical}"><script type="application/ld+json">${structured}</script></head>`)
+    .replace('</head>',`<meta name="mw-index-root" content="${allowed}"><meta name="mw-ssr-language" content="${page.locale}"><link rel="canonical" href="${canonical}"><link rel="alternate" hreflang="de" href="${deURL}"><link rel="alternate" hreflang="en" href="${enURL}"><link rel="alternate" hreflang="x-default" href="${deURL}"><meta property="og:type" content="website"><meta property="og:site_name" content="Music-Worlds"><meta property="og:locale" content="${localeTags[page.locale].replace('-','_')}"><meta property="og:title" content="${escapeAttribute(page.title)}"><meta property="og:description" content="${escapeAttribute(page.description)}"><meta property="og:url" content="${canonical}"><script type="application/ld+json">${structured}</script></head>`)
     .replace('<main id="main" tabindex="-1"></main>',`<main id="main" tabindex="-1"><section class="page-title"><h1>${page.heading}</h1><p>${page.text}</p><a class="button primary" href="${localePath('/',page.locale)}#spielen">${t(page.locale,'nav.play')} ↗</a></section></main>`);
 }
 export const requestedLocale=(path:string,header:string|null)=>publicPages[path]?.locale??localeFromPath(path||header||'');

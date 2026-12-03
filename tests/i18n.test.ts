@@ -6,7 +6,9 @@ test('German and English catalogues contain the same complete non-empty message 
 });
 test('locale detection, routes, numbers and dates follow the active language',()=>{
   assert.equal(localeFrom('en-US'),'en');assert.equal(localeFrom('fr-FR'),'de');assert.equal(localeFromPath('/en/about'),'en');assert.equal(localePath('/ueber','en'),'/en/about');assert.equal(localePath('/en/games','de'),'/spiele');
-  assert.match(number('de',1234.5),/1[.\s]234,5/);assert.match(number('en',1234.5),/1,234\.5/);assert.notEqual(date('de','2026-11-04T10:00:00Z'),date('en','2026-11-04T10:00:00Z'));
+  assert.match(number('de',1234.5),/1[.\s]234,5/);assert.match(number('en',1234.5),/1,234\.5/);const release='2026-11-04T15:00:00Z',utc={dateStyle:'short',timeStyle:'short',timeZone:'UTC'} as const;
+  assert.equal(date('de',release,utc),'04.11.26, 15:00');
+  assert.equal(date('en',release,utc),'04/11/2026, 15:00');
 });
 
 test('language negotiation skips unsupported languages and respects browser priorities',()=>{

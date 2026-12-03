@@ -23,6 +23,7 @@ const usesWorldsLogin=()=>worlds.enabled||!worlds.legacyGuest;
 const storedLocale=localStorage.getItem('mw-language');
 let locale:Locale=storedLocale?localeFrom(storedLocale):(['/spiele','/ueber'].includes(location.pathname)?'de':location.pathname.startsWith('/en')?'en':preferredLocale(navigator.languages?.length?navigator.languages:[navigator.language]));
 let languageChange=Promise.resolve();
+let manualLocale:Locale|undefined;
 const tr=(key:Parameters<typeof t>[1],values:Record<string,string|number>={})=>t(locale,key,values);
 const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const $=<T extends HTMLElement>(selector:string,root:ParentNode=document)=>root.querySelector<T>(selector)!;
@@ -125,7 +126,13 @@ function selectLanguage(next:Locale){
   return change;
 }
 async function applyLanguage(next:Locale){
-  if(next===locale)return;
+  if(next!==locale)await renderLanguage(next);
+  if(me&&me.language!==next){
+    await api('/me/language','PATCH',{language:next});
+    me.language=next;
+  }
+}
+async function renderLanguage(next:Locale){
   const currentPage=location.hash;
   const previousForms=new Map(Array.from(main.querySelectorAll('form')).map(form=>[formKey(form),form]));
   locale=next;
@@ -142,10 +149,6 @@ async function applyLanguage(next:Locale){
         ['battle-settings','rank-settings','answer-form'].includes(form.id)))restoreFormDraft(before,form);
     });
     main.querySelector('#query')?.dispatchEvent(new Event('input'));
-  }
-  if(me){
-    await api('/me/language','PATCH',{language:next});
-    me.language=next;
   }
 }
 function home(){
@@ -596,8 +599,19 @@ async function route(){
 }
 window.addEventListener('hashchange',()=>{window.scrollTo({top:0});void route();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&room)void run(()=>refreshRoom());});
-document.querySelectorAll<HTMLButtonElement>('[data-language]').forEach(button=>button.onclick=()=>run(()=>selectLanguage(localeFrom(button.dataset.language))));
+document.querySelectorAll<HTMLButtonElement>('[data-language]').forEach(button=>button.onclick=()=>{
+  const next=localeFrom(button.dataset.language);
+  manualLocale=next;
+  return run(()=>selectLanguage(next));
+});
 void (async()=>{localStorage.setItem('mw-language',locale);if(location.pathname==='/'&&locale==='en')history.replaceState(null,'','/en'+location.hash);shell();
  try{worlds=await api('/worlds/status');}catch{/* A failed status request still offers Worlds sign-in. */}
- try{me=await api('/me');document.documentElement.dataset.theme=me!.theme;if(me!.language&&me!.language!==locale){locale=localeFrom(me!.language);localStorage.setItem('mw-language',locale);history.replaceState(null,'',localePath(location.pathname,locale)+location.hash);shell();}}catch{}
+ try{
+  me=await api('/me');document.documentElement.dataset.theme=me!.theme;
+  if(manualLocale)await selectLanguage(manualLocale);
+  else if(me!.language&&me!.language!==locale){
+   locale=localeFrom(me!.language);localStorage.setItem('mw-language',locale);
+   history.replaceState(null,'',localePath(location.pathname,locale)+location.hash);shell();
+  }
+ }catch{}
  resumeWorldsReturn();await route();})();
