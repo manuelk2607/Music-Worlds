@@ -10,6 +10,12 @@ Worker-Build bestanden. Chromium bei 1440 px und WebKit bei 320 px prüften
 Sichtbarkeit, beide Sprachwechsel und die Darstellung ohne horizontalen
 Überlauf mit simulierten API-Antworten.
 
+`7ab87dc` läuft als Worker `6c14886c-23d5-4d2f-a2a5-0d5aafbb8d22`.
+Der Produktionslauf bestand 474 isolierte Integrationsprüfungen, die
+Worlds-Anmeldung mit Profilkontinuität sowie den Live-Smoke-Test. Ein
+unabhängiger Abruf beider Startseiten bestätigte die passenden Hub-Ziele.
+[GitHub Actions](https://github.com/manuelk2607/Music-Worlds/actions/runs/48753896511)
+
 ## Gesamtabnahme – alle acht Spiele produktiv
 
 Abgeschlossen am 03.12.2026. Die acht Spielpakete wurden in der
