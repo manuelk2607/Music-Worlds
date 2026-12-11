@@ -7,7 +7,7 @@ import { connectionsContent, type ConnectionRoom } from './connections-ui';
 import { comparisonContent, type ComparisonRoom } from './comparison-ui';
 import { timelineContent, type TimelineRoom } from './timeline-ui';
 import { gameModes, type GameMode } from './core/game-options';
-import {date as formatDate,isMessageKey,localeFrom,localePath,number as formatNumber,preferredLocale,t,type Locale} from './i18n';
+import {date as formatDate,isMessageKey,localeFrom,localePath,number as formatNumber,preferredLocale,t,worldsHubHome,type Locale} from './i18n';
 import {rememberWorldsReturn,takeWorldsReturn} from './worlds-return';
 type Data=Record<string,any>;
 const main=document.querySelector<HTMLElement>('main')!,dialog=document.querySelector<HTMLDialogElement>('#dialog')!;
@@ -95,6 +95,7 @@ function shell(){
   document.querySelectorAll<HTMLAnchorElement>('[data-local-page]').forEach(a=>a.href=localePath(a.dataset.localPage==='games'?'/spiele':'/ueber',locale));
   document.querySelectorAll<HTMLAnchorElement>('[data-nav]').forEach(a=>a.href=localePath('/',locale)+'#'+a.dataset.nav);
   document.querySelectorAll<HTMLAnchorElement>('a.brand').forEach(a=>a.href=localePath('/',locale)+'#spielen');
+  document.querySelectorAll<HTMLAnchorElement>('.hub-link').forEach(a=>a.href=worldsHubHome(locale));
   const canonical=document.querySelector<HTMLLinkElement>('link[rel=canonical]');if(canonical)canonical.href=location.origin+localePath(location.pathname,locale);
 }
 function formKey(form:HTMLFormElement){

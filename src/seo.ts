@@ -1,4 +1,4 @@
-import {localeTags,localeFromPath,localePath,t,type Locale} from './i18n';
+import {localeTags,localeFromPath,localePath,t,worldsHubHome,type Locale} from './i18n';
 import type {MessageKey} from './i18n/de';
 
 type PageKind='home'|'games'|'about';
@@ -13,6 +13,7 @@ export function seoHTML(template:string,path:string,origin:string,indexing:boole
   const deURL=origin+localePath(path,'de'),enURL=origin+localePath(path,'en');
   const structured=JSON.stringify({'@context':'https://schema.org','@type':'WebApplication',name:'Music-Worlds',url:canonical,applicationCategory:'GameApplication',operatingSystem:'Web',inLanguage:page.locale,description:page.description}).replaceAll('<','\\u003c');
   return template.replace('<html lang="de"',`<html lang="${page.locale}"`)
+    .replaceAll(`class="hub-link" href="${worldsHubHome('de')}"`,`class="hub-link" href="${worldsHubHome(page.locale)}"`)
     .replace(/<title>.*?<\/title>/s,`<title>${escapeAttribute(page.title)}</title>`)
     .replace(/<meta name="description" content="[^"]*">/,`<meta name="description" content="${escapeAttribute(page.description)}">`)
     .replace(/<meta name="robots" content="[^"]*">/,`<meta name="robots" content="${robots}">`)

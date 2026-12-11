@@ -31,3 +31,4 @@ export function date(locale:Locale,value:string|number|Date,options:Intl.DateTim
 type PathKind='home'|'games'|'about';
 export const localePath=(path:string,locale:Locale)=>{const kind:PathKind=path==='/spiele'||path==='/en/games'?'games':path==='/ueber'||path==='/en/about'?'about':'home';return locale==='en'?(kind==='games'?'/en/games':kind==='about'?'/en/about':'/en'):(kind==='games'?'/spiele':kind==='about'?'/ueber':'/');};
 export const localeFromPath=(path:string):Locale=>path==='/en'||path.startsWith('/en/')?'en':'de';
+export const worldsHubHome=(locale:Locale)=>`https://worlds-hub.maki26.workers.dev/${locale==='en'?'en/':''}`;

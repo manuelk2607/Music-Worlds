@@ -1,4 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {validateUpload,mediaProviders} from '../src/media';import {seoHTML,publicPages,indexablePage} from '../src/seo';
 import {normalizeExternalMedia,externalMediaProviders} from '../src/media-providers';
 test('private upload adapter accepts bounded original fixtures and rejects unsafe formats',()=>{
@@ -9,6 +10,14 @@ test('private upload adapter accepts bounded original fixtures and rejects unsaf
 });
 test('public SEO pages have unique titles, canonicals and JSON-LD; staging stays noindex',()=>{
   const titles=new Set();for(const [path,p]of Object.entries(publicPages)){titles.add(p.title);const h=seoHTML('<html lang="de"><head><title>old</title><meta name="robots" content="x"><meta name="description" content="x"></head><main id="main" tabindex="-1"></main>',path,'https://music.test',false);assert.ok(h.includes('https://music.test'+path));assert.ok(h.includes('application/ld+json'));assert.ok(h.includes('noindex,nofollow'));assert.ok(h.includes(p.heading));assert.match(h,/hreflang="de"/);assert.match(h,/hreflang="en"/);assert.match(h,new RegExp(`<html lang="${p.locale}"`));}assert.equal(titles.size,6);
+});
+test('public navigation points to the Hub in the page language before JavaScript runs',()=>{
+  const template=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+  for(const [path,{locale}] of Object.entries(publicPages)){
+    const html=seoHTML(template,path,'https://music.test',true);
+    const expected=locale==='en'?'https://worlds-hub.maki26.workers.dev/en/':'https://worlds-hub.maki26.workers.dev/';
+    assert.deepEqual(Array.from(html.matchAll(/class="hub-link" href="([^"]+)"/g),match=>match[1]),[expected,expected],path);
+  }
 });
 test('the owner-requested index policy permits only the landing page',()=>{
   assert.equal(indexablePage('/',true),true);assert.equal(indexablePage('/en',true),true);for(const path of ['/spiele','/ueber','/en/games','/en/about','/api/me','/profile','/room/ABCD2345'])assert.equal(indexablePage(path,true),false);

@@ -1,5 +1,15 @@
 # Music-Worlds — Fortschritt
 
+## Worlds-Hub-Link in beiden Sprachen
+
+Der Hub-Link öffnet die zur aktuellen Sprache passende Startseite. Er ist
+am Desktop im Kopf und auf schmalen Bildschirmen im Fuß der Seite sichtbar.
+Der Server rendert beide Zieladressen beim ersten Aufruf. Der Sprachschalter
+aktualisiert sie ohne Neuladen. 65 Tests, Typprüfung, Lint, Audit und
+Worker-Build bestanden. Chromium bei 1440 px und WebKit bei 320 px prüften
+Sichtbarkeit, beide Sprachwechsel und die Darstellung ohne horizontalen
+Überlauf mit simulierten API-Antworten.
+
 ## Gesamtabnahme – alle acht Spiele produktiv
 
 Abgeschlossen am 03.12.2026. Die acht Spielpakete wurden in der

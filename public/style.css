@@ -71,3 +71,6 @@ button.catalog-row{width:100%;border:0;border-top:1px solid var(--line);border-r
 .connection-terms li{border:1px solid var(--line);border-radius:.65rem;padding:.45rem .6rem;overflow-wrap:anywhere}
 .connection-group{margin-block:.65rem;padding:.65rem;border:1px solid var(--line);border-radius:.85rem}
 .connection-group h3{margin:.25rem 0}
+
+footer .hub-link{display:none}
+@media(max-width:1000px){footer .hub-link{display:inline}}

@@ -45,6 +45,8 @@ for(const path of [...renderedPaths,...assets]){
     const english=path.startsWith('/en');
     assert.equal(r.headers.get('X-Robots-Tag'),landing?'index, follow':'noindex, nofollow');
     assert.ok(content.includes(`<html lang="${english?'en':'de'}"`));
+    const hubURL=`https://worlds-hub.maki26.workers.dev/${english?'en/':''}`;
+    assert.deepEqual(Array.from(content.matchAll(/class="hub-link" href="([^"]+)"/g),match=>match[1]),[hubURL,hubURL]);
     assert.ok(content.includes(`property="og:locale" content="${english?'en_GB':'de_DE'}"`));}
   if(path==='/sitemap.xml')assert.equal((content.match(/<url>/g)||[]).length,2);
   console.log(`${path}: 200`);
