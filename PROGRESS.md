@@ -1,5 +1,14 @@
 # Music-Worlds — Fortschritt
 
+## Profil-Einstieg nach Sprachwelten-Vorbild, 12. Dezember 2026
+
+Der Profilknopf mit Personensymbol steht neben der Sprachwahl. Das Profil
+zeigt den Zugang zur zentralen Kontoverwaltung vor den Musikdaten.
+Punkte, Rangliste und lokale Einstellungen bleiben in Music-Worlds.
+Prüfungen in DE/EN mit Testdaten in Chromium bei 1440 px und WebKit
+bei 320, 375 und 430 px bestanden. 27 Tests, Typprüfung, Lint, Audit
+und Veröffentlichungstrockenlauf bestanden.
+
 ## Zentrale Sprachpräferenz beim Worlds-Login, 12. Dezember 2026
 
 Nach verifiziertem Worlds-Login übernimmt die Oberfläche die im Hub
@@ -10,8 +19,8 @@ Abhängigkeitsaudit. Wrangler 4.173.1, cross-spawn 7.1.2 und minimatch
 11.0.12 schließen die gemeldeten Befunde. Der lokale Audit ist grün.
 `5a941f7` läuft als Worker `9edbf632-3fda-4c1e-838a-ff4e56ba7e37`.
 Isolierte Login-Integration und produktive Veröffentlichung bestanden.
-Der echte Anmeldewechsel mit einer gespeicherten Hub-Sprache ist separat
-zu bestätigen. [GitHub-Release](https://github.com/manuelk2607/Music-Worlds/actions/runs/48961109228)
+Der Kontoinhaber bestätigte die automatische Übernahme von Englisch
+nach der Anmeldung im Produktivbetrieb. [GitHub-Release](https://github.com/manuelk2607/Music-Worlds/actions/runs/48961109228)
 
 ## Wiederanlauf nach unterbrochener Worlds-Anmeldung
 

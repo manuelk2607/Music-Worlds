@@ -25,6 +25,14 @@ async function api(path:string,method='GET',data?:unknown,admin=false):Promise<a
 function buttons(html:string){return `<div class="actions">${html}</div>`;}
 function pageTitle(kicker:string,title:string,description:string){return `<div class="page-title"><div class="eyebrow">${kicker}</div><h1>${title}</h1><p>${description}</p></div>`;}
 function modal(title:string,content:string){dialog.innerHTML=`<button class="close ghost" data-close aria-label="${esc(tr('dialog.close'))}">×</button><h2>${esc(title)}</h2>${content}`;dialog.showModal();$('[data-close]',dialog).onclick=()=>dialog.close();}
+function worldsAccountPanel() {
+  const accountUrl = `https://worlds-hub.maki26.workers.dev${locale === 'en' ? '/en/account' : '/konto'}`;
+  return `<section class="panel worlds-account-panel">
+    <h2>${tr('worlds.accountTitle')}</h2>
+    <p>${tr('worlds.accountText')}</p>
+    <a class="button primary" href="${accountUrl}">${tr('worlds.manageAccount')}</a>
+  </section>`;
+}
 function worldsLoginHref(reauth=false){return '/auth/start?'+new URLSearchParams({next:localePath('/',locale)+'#profil',ui_locales:locale,...(reauth?{reauth:'1'}:{})});}
 async function signInWithWorlds(reauth=false){location.assign(worldsLoginHref(reauth));}
 function resumeWorldsReturn(){
@@ -150,7 +158,7 @@ async function profile(){
       ${worlds.guestLink?`<button class="ghost" id="review-guest">${tr('worlds.reviewGuest')}</button>
        <button class="ghost" id="renew-worlds">${tr('worlds.renew')}</button>`:''}`);
     if(!existing&&(!worlds.enabled||central))$('#begin').onclick=()=>run(async()=>{
-      if(await ensureMe()){if(resumeWorldsReturn())await route();else await profile();}
+      if(await ensureMe()){resumeWorldsReturn();await route();}
     });
     if(worlds.enabled&&central)$('#worlds-action').onclick=()=>run(signOutOfWorlds);
     if(worlds.guestLink){
@@ -168,7 +176,8 @@ async function profile(){
   if(worlds.enabled){
    const hubInfo=main.querySelector('aside .info');
    if(me!.source==='worlds'){
-    if(hubInfo)hubInfo.textContent=tr('worlds.active');
+    main.querySelector('.page-title')?.insertAdjacentHTML('afterend', worldsAccountPanel());
+    hubInfo?.remove();
     $('#logout').textContent=tr('worlds.signOut');
    }else if(hubInfo){
     const button=document.createElement('a');
@@ -257,6 +266,10 @@ async function route(){
   clearTimeout(poll);const generation=++routeGeneration,path=location.pathname,hash=decodeURIComponent(location.hash.slice(1)||(['/ueber','/en/about'].includes(path)?'rechte':['/spiele','/en/games'].includes(path)?'regeln':'spielen'));
   document.querySelector<HTMLMetaElement>('meta[name=robots]')!.content=landingIndexing&&['/','/en'].includes(path)&&hash==='spielen'?'index,follow':'noindex,nofollow';
   const titleKeys:Data={spielen:'seo.homeTitle',entdecken:'title.discover',beitragen:'title.contribute',profil:'title.profile',rechte:'title.rights',regeln:'title.rules',moderation:'title.moderation'};document.title=titleKeys[hash]?tr(titleKeys[hash]):hash.startsWith('raum/')?tr('title.room'):'Music-Worlds';
+  const signIn = worlds.enabled && !me && !worlds.authenticated;
+  const profileLink = $<HTMLAnchorElement>('.profile-link');
+  profileLink.classList.toggle('is-sign-in', signIn);
+  $('span', profileLink).textContent = tr(signIn ? 'nav.signIn' : 'nav.profile');
   document.querySelectorAll<HTMLElement>('[data-nav]').forEach(a=>{const active=a.dataset.nav===hash;a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   main.innerHTML=`<p class="loading">${tr('common.loading')}</p>`;
   try{if(hash==='spielen'){catalog=await api('/catalog');if(generation!==routeGeneration)return;home();const last=localStorage.getItem('mw-room');if(last&&me){const n=document.createElement('div');n.className='info';n.innerHTML=`${tr('route.resume')} <a href="#raum/${esc(last)}">${tr('route.reopen',{code:esc(last)})}</a>`;main.prepend(n);}}

@@ -6,8 +6,56 @@
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
 .language-switch{display:flex;border:1px solid var(--line);border-radius:999px;padding:2px;margin-left:auto}.language-switch button{min-height:32px;padding:4px 9px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:11px}.language-switch button[aria-pressed=true]{background:var(--accent);color:var(--ink)}
-@media(max-width:1000px){.language-switch{margin-left:auto}}
-@media(max-width:700px){.header{display:grid;grid-template-columns:1fr auto}.header nav{grid-column:1/-1;grid-row:2}.language-switch{grid-column:2;grid-row:1;margin:0;align-self:center}.language-switch button{min-width:36px}.header .brand{grid-column:1;grid-row:1}}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.header-actions .language-switch { margin: 0; }
+.profile-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.profile-link.is-sign-in {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+.profile-link:is(:hover, [aria-current="page"]) { border-color: var(--accent); }
+.profile-link:not(.is-sign-in):is(:hover, [aria-current="page"]) { color: var(--accent); }
+.worlds-account-panel { margin-bottom: 20px; }
+.worlds-account-panel .button { min-height: 44px; }
+@media (max-width: 700px) {
+  .header { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; }
+  .header .brand { grid-column: 1; grid-row: 1; }
+  .header-actions { grid-column: 2; grid-row: 1; gap: 8px; }
+  .header nav { grid-column: 1 / -1; grid-row: 2; }
+  .header-actions .language-switch button { min-width: 36px; }
+}
+@media (max-width: 420px) {
+  .header .brand { font-size: 20px; }
+  .header .brand-icon { width: 28px; height: 28px; margin-right: 4px; font-size: 20px; }
+  .profile-link { padding-inline: 8px; }
+  .profile-link span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 
 button.catalog-row{width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;text-align:left;font-weight:400}.catalog-row:hover{background:var(--panel)}pre{max-width:100%;overflow:auto;white-space:pre-wrap;word-break:break-word}.panel+.panel{margin-top:20px}
 
