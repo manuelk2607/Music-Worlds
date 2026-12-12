@@ -8,7 +8,10 @@ Chromium (1440 px), WebKit (375 px), Tests, Typprüfung, Lint und der
 Worker-Trockenlauf bestanden. Die erste GitHub-Prüfung stoppte am
 Abhängigkeitsaudit. Wrangler 4.173.1, cross-spawn 7.1.2 und minimatch
 11.0.12 schließen die gemeldeten Befunde. Der lokale Audit ist grün.
-Produktive Anmeldung ist separat zu prüfen.
+`5a941f7` läuft als Worker `9edbf632-3fda-4c1e-838a-ff4e56ba7e37`.
+Isolierte Login-Integration und produktive Veröffentlichung bestanden.
+Der echte Anmeldewechsel mit einer gespeicherten Hub-Sprache ist separat
+zu bestätigen. [GitHub-Release](https://github.com/manuelk2607/Music-Worlds/actions/runs/48961109228)
 
 ## Wiederanlauf nach unterbrochener Worlds-Anmeldung
 
