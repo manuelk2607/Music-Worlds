@@ -5,7 +5,10 @@
 Nach verifiziertem Worlds-Login übernimmt die Oberfläche die im Hub
 gespeicherte Sprache. Die Profilansicht und ihr Fragment bleiben erhalten.
 Chromium (1440 px), WebKit (375 px), Tests, Typprüfung, Lint und der
-Worker-Trockenlauf bestanden. Produktive Anmeldung ist separat zu prüfen.
+Worker-Trockenlauf bestanden. Die erste GitHub-Prüfung stoppte am
+Abhängigkeitsaudit. Wrangler 4.173.1, cross-spawn 7.1.2 und minimatch
+11.0.12 schließen die gemeldeten Befunde. Der lokale Audit ist grün.
+Produktive Anmeldung ist separat zu prüfen.
 
 ## Wiederanlauf nach unterbrochener Worlds-Anmeldung
 
