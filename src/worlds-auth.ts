@@ -26,6 +26,7 @@ export function hubConfig(env:Env):AuthConfig|null{
  return {origin:origin.origin,issuer:env.HUB_OIDC_ISSUER!,clientId:env.HUB_OIDC_CLIENT_ID!,
   resource:env.HUB_OIDC_RESOURCE,algorithm:'EdDSA',reauthEnabled:!!guestLinkTarget(env),
   store:new PostgresAuthStore((text,values)=>db.query(text,values),!!hubSessionEventKey(env)),
+  localePreference:env.WORLDS_LOCALE&&{service:env.WORLDS_LOCALE,returnPath:locale=>locale==='en'?'/en#profil':'/#profil'},
   returnPaths:['/#profil','/en#profil'],signedOutPaths:{de:'/#profil',en:'/en#profil'}};
 }
 export function hubSessionEvent(request:Request,config:AuthConfig,env:Env){

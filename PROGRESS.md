@@ -1,5 +1,12 @@
 # Music-Worlds — Fortschritt
 
+## Zentrale Sprachpräferenz beim Worlds-Login, 12. Dezember 2026
+
+Nach verifiziertem Worlds-Login übernimmt die Oberfläche die im Hub
+gespeicherte Sprache. Die Profilansicht und ihr Fragment bleiben erhalten.
+Chromium (1440 px), WebKit (375 px), Tests, Typprüfung, Lint und der
+Worker-Trockenlauf bestanden. Produktive Anmeldung ist separat zu prüfen.
+
 ## Wiederanlauf nach unterbrochener Worlds-Anmeldung
 
 Anmeldedienst-Anfragen nutzen die geprüfte Zeitbegrenzung des Hub-Clients.

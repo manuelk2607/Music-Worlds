@@ -6,13 +6,13 @@ import { publicPages,seoHTML,indexablePage } from './seo';
 import { validateUpload,type PrivateStorage,type MediaPurpose } from './media';
 import {isMessageKey,localeFrom,localePath,t,type Locale} from './i18n';
 import type {MessageKey} from './i18n/de';
-import {backchannelLogout,callback,cookie,logout,readCookie,sameOrigin,SESSION_COOKIE,startLogin,startLoginLink} from '@worlds-hub/auth';
+import {backchannelLogout,callback,cookie,logout,readCookie,sameOrigin,SESSION_COOKIE,startLogin,startLoginLink,type WorldsLocaleService} from '@worlds-hub/auth';
 import {hash as authHash} from '@worlds-hub/auth/store';
 import {guestLinkTarget,hasHubSession,hubConfig,hubConfigured,hubSession,hubSessionEvent,hubSessionEventKey} from './worlds-auth';
 import {sessionRevocationPath} from '@worlds-hub/auth/session-revocation';
 import {reportMusicWorldsMigrationReceipts} from './worlds-receipts';
 
-export interface Env {DATABASE_URL:string;SESSION_PEPPER:string;ADMIN_TOKEN:string;SITE_ORIGIN:string;HUB_ORIGIN:string;HUB_AUTH_ENABLED:string;HUB_GUEST_LINK_ENABLED?:string;HUB_REAUTH_VERIFIED?:string;HUB_GUEST_LINK_TARGET?:string;HUB_OIDC_ISSUER?:string;HUB_OIDC_CLIENT_ID?:string;HUB_OIDC_RESOURCE?:string;WORLDS_HUB_SESSION_EVENT_JWK?:string;WORLDS_MIGRATION_RECEIPT_PRIVATE_JWK?:string;PUBLIC_INDEXING?:string;APP_COMMIT?:string;ASSETS:{fetch(req:Request):Promise<Response>};READ_LIMIT?:{limit(input:{key:string}):Promise<{success:boolean}>};MEDIA?:PrivateStorage}
+export interface Env {DATABASE_URL:string;SESSION_PEPPER:string;ADMIN_TOKEN:string;SITE_ORIGIN:string;HUB_ORIGIN:string;HUB_AUTH_ENABLED:string;HUB_GUEST_LINK_ENABLED?:string;HUB_REAUTH_VERIFIED?:string;HUB_GUEST_LINK_TARGET?:string;HUB_OIDC_ISSUER?:string;HUB_OIDC_CLIENT_ID?:string;HUB_OIDC_RESOURCE?:string;WORLDS_HUB_SESSION_EVENT_JWK?:string;WORLDS_MIGRATION_RECEIPT_PRIVATE_JWK?:string;PUBLIC_INDEXING?:string;WORLDS_LOCALE?:WorldsLocaleService;APP_COMMIT?:string;ASSETS:{fetch(req:Request):Promise<Response>};READ_LIMIT?:{limit(input:{key:string}):Promise<{success:boolean}>};MEDIA?:PrivateStorage}
 type DB=NeonQueryFunction<false,false>;
 type Identity={id:string;name:string;theme:string;language:Locale;source?:'worlds'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}});

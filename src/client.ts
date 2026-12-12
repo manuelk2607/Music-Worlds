@@ -10,7 +10,9 @@ let poll:ReturnType<typeof setTimeout>|undefined,pollErrors=0,offset=0,routeGene
 let helpState={key:'',hintOpen:false,hintSeen:false,albumOpen:false};
 let worlds:{enabled:boolean;authenticated?:boolean;csrf?:string;guestLink?:boolean;existingGuest?:boolean;guestMigrationPending?:boolean}={enabled:false};
 const storedLocale=localStorage.getItem('mw-language');
-let locale:Locale=storedLocale?localeFrom(storedLocale):(['/spiele','/ueber'].includes(location.pathname)?'de':location.pathname.startsWith('/en')?'en':localeFrom(navigator.languages?.[0]||navigator.language));
+const adoptedLocale=document.cookie.match(/(?:^|; *)__Host-worlds-locale=(de|en)(?=;|$)/)?.[1];
+let manualLocale=false;
+let locale:Locale=adoptedLocale||storedLocale?localeFrom(adoptedLocale??storedLocale):(['/spiele','/ueber'].includes(location.pathname)?'de':location.pathname.startsWith('/en')?'en':localeFrom(navigator.languages?.[0]||navigator.language));
 const tr=(key:Parameters<typeof t>[1],values:Record<string,string|number>={})=>t(locale,key,values);
 const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const $=<T extends HTMLElement>(selector:string,root:ParentNode=document)=>root.querySelector<T>(selector)!;
@@ -85,7 +87,8 @@ function shell(){
   const canonical=document.querySelector<HTMLLinkElement>('link[rel=canonical]');if(canonical)canonical.href=location.origin+localePath(location.pathname,locale);
 }
 async function selectLanguage(next:Locale){
-  if(next===locale)return;locale=next;localStorage.setItem('mw-language',locale);history.replaceState(null,'',localePath(location.pathname,locale)+location.hash);shell();
+  if(next===locale)return;manualLocale=true;locale=next;localStorage.setItem('mw-language',locale);
+  if(adoptedLocale)document.cookie=`__Host-worlds-locale=${locale}; Path=/; Max-Age=31536000; Secure; SameSite=Lax`;history.replaceState(null,'',localePath(location.pathname,locale)+location.hash);shell();
   if(me){me.language=locale;await api('/me','PATCH',{name:me.name,theme:me.theme,language:locale});}await route();
 }
 function home(){
@@ -266,5 +269,5 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&room)void
 document.querySelectorAll<HTMLButtonElement>('[data-language]').forEach(button=>button.onclick=()=>run(()=>selectLanguage(localeFrom(button.dataset.language))));
 void (async()=>{localStorage.setItem('mw-language',locale);if(location.pathname==='/'&&locale==='en')history.replaceState(null,'','/en'+location.hash);shell();
  try{worlds=await api('/worlds/status');}catch{/* Guest mode remains available when Worlds is disabled. */}
- try{me=await api('/me');document.documentElement.dataset.theme=me!.theme;if(me!.language&&me!.language!==locale){locale=localeFrom(me!.language);localStorage.setItem('mw-language',locale);history.replaceState(null,'',localePath(location.pathname,locale)+location.hash);shell();}}catch{}
+ try{me=await api('/me');document.documentElement.dataset.theme=me!.theme;if(!manualLocale&&!adoptedLocale&&me!.language&&me!.language!==locale){locale=localeFrom(me!.language);localStorage.setItem('mw-language',locale);history.replaceState(null,'',localePath(location.pathname,locale)+location.hash);shell();}}catch{}
  resumeWorldsReturn();await route();})();
