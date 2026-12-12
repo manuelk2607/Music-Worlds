@@ -9,6 +9,13 @@ Prüfungen in DE/EN mit Testdaten in Chromium bei 1440 px und WebKit
 bei 320, 375 und 430 px bestanden. 27 Tests, Typprüfung, Lint, Audit
 und Veröffentlichungstrockenlauf bestanden.
 
+`1c74cb3` läuft als Worker `c9425b6c-b573-499c-89f1-9ca762c7bfa9`.
+Rücknahmeversion `9edbf632-3fda-4c1e-838a-ff4e56ba7e37`. Der
+[GitHub-Release](https://github.com/manuelk2607/Music-Worlds/actions/runs/49034575462)
+bestand einschließlich isolierter Login-Prüfung. Chromium und WebKit
+bestätigten den öffentlichen Profil-Einstieg und die Worlds-Anmeldelinks
+in DE/EN. Keine neue Datenbankmigration.
+
 ## Zentrale Sprachpräferenz beim Worlds-Login, 12. Dezember 2026
 
 Nach verifiziertem Worlds-Login übernimmt die Oberfläche die im Hub
